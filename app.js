@@ -1,0 +1,186 @@
+{
+const $ = i => document.getElementById(i), API = window.LYKKE_API || '', KOL = window.LYKKE_KOLONNER;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const p2 = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const at = (s, h = 0) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
+const fmt = (s, o) => at(s).toLocaleDateString('nb-NO', o), hr = h => p2(h) + '.00–' + p2(h + 1) + '.00', kr = n => n.toLocaleString('nb-NO') + ' kr';
+const num = v => parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')) || 0;
+// Tåler både 2027-01-12 og 12.01.2027
+const dato = v => { v = String(v ?? '').trim(); let m = v.match(/^(\d{4})-(\d\d?)-(\d\d?)/); if (m) return m[1] + '-' + p2(m[2]) + '-' + p2(m[3]); m = v.match(/^(\d\d?)[./](\d\d?)[./](\d{4})/); return m ? m[3] + '-' + p2(m[2]) + '-' + p2(m[1]) : ''; };
+const kl = (v, up) => { const m = String(v ?? '').match(/^(\d\d?)(?:[:.](\d\d))?/); return m ? +m[1] + (up && +m[2] ? 1 : 0) : NaN; };
+const key = (d, h) => d + '_0_' + h, un = k => { const q = k.split('_'); return { d: q[0], h: +q[2] }; };
+const avsnitt = t => String(t ?? '').split(/\n\s*\n/).filter(x => x.trim()).map(x => '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>').join('');
+const lenke = u => /^https:\/\//.test(String(u || '').trim()) ? esc(u.trim()) : '';
+const bilde = u => { const m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/); return /^bilder\/[\w.-]+$/.test(String(u || '').trim()) ? esc(u.trim()) : lenke(m ? 'https://lh3.googleusercontent.com/d/' + m[1] : u); };
+const NY = 'target="_blank" rel="noopener"', sosial = (u, n, t) => `<a class="so" href="${u}" ${NY}><i class="fa-brands fa-${n}" aria-hidden="true"></i>${t}</a>`;
+const PER = [['Formiddag', 0, 12], ['Ettermiddag', 12, 17], ['Kveld', 17, 24]];
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let C = structuredClone(window.LYKKE_INNHOLD), S = {};
+let st = { view: 'm', date: iso(new Date()), cart: [], tab: 'Siste nytt', draft: null, dirty: false };
+let booked = new Set(), mine = [], orders = [], admin = false, store = null, busy = false, month = '';
+const innst = (n, d = '') => S[n] ?? d;
+const setInnhold = c => { for (const f in KOL) if (Array.isArray(c?.[f])) C[f] = c[f].filter(r => r && KOL[f].some(k => String(r[k] ?? '').trim())); };
+
+// ---------- Kalenderregler ----------
+const hours = () => { const a = num(innst('Åpner kl.', 8)), b = Math.min(24, num(innst('Stenger kl.', 22))); return Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i); };
+const sperret = (d, h) => { for (const r of C.Kalender) { const s = dato(r.Dato), a = kl(r.Fra), b = kl(r.Til, 1); if (!s || !(h >= a && h < b)) continue; const n = Math.round((at(d) - at(s)) / 864e5); if (n >= 0 && n % 7 == 0 && n / 7 < Math.max(1, num(r['Antall uker']))) return r.Tekst || 'Opptatt'; } return ''; };
+const tatt = (d, h) => booked.has(key(d, h)) ? 'Booket' : sperret(d, h);
+const forbi = (d, h) => at(d, h) <= new Date();
+const naar = k => { const x = un(k); return fmt(x.d, { weekday: 'short', day: 'numeric', month: 'short' }) + ' kl. ' + hr(x.h); };
+const pris = () => num(innst('Pris per time per person', 80));
+
+// ---------- Innhold ----------
+const nyhet = r => { const d = dato(r.Dato), l = lenke(r.Lenke), b = bilde(r.Bilde); return `<article>${d ? `<time datetime="${d}">${fmt(d, { day: 'numeric', month: 'long', year: 'numeric' })}</time>` : ''}<h3>${esc(r.Tittel)}</h3>${avsnitt(r.Tekst)}${l ? `<a href="${l}" ${NY}>Les mer</a>` : ''}${b ? `<img src="${b}" alt="" loading="lazy">` : ''}</article>`; };
+function innhold() {
+  S = Object.fromEntries(C.Innstillinger.map(r => [String(r.Navn).trim(), String(r.Verdi ?? '')]));
+  document.querySelectorAll('[data-s]').forEach(e => { e.textContent = innst(e.dataset.s); e.hidden = !e.textContent; });
+  const ny = [...C['Siste nytt']].sort((a, b) => dato(b.Dato).localeCompare(dato(a.Dato)));
+  $('l-ny').innerHTML = ny.map(nyhet).join('') || '<p>Ingen nyheter ennå.</p>'; $('h-ny').innerHTML = ny.slice(0, 2).map(nyhet).join('');
+  document.querySelectorAll('article img').forEach(i => i.onerror = () => i.remove());
+  const g = new Map(); C.Kurs.forEach(r => g.set(r.Gruppe, [...(g.get(r.Gruppe) || []), r]));
+  $('l-ku').innerHTML = [...g].map(([n, l]) => `<div><h2>${esc(n)}</h2><ul class="crs">${l.map(r => { const d = dato(r.Start), i = [d ? 'Start ' + fmt(d, { day: 'numeric', month: 'long' }) : r.Start, r.Pris && (/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris), r.Status == 'Kommer' ? '' : r.Status].filter(Boolean); return `<li><b>${esc(r.Kurs)}</b>${i.length ? `<span class="small">${esc(i.join(' · '))}</span>` : ''}${r.Beskrivelse ? `<p class="small">${esc(r.Beskrivelse)}</p>` : ''}</li>`; }).join('')}</ul></div>`).join('');
+  $('l-re').innerHTML = C.Regler.map(r => `<li><h3>${esc(r.Regel)}</h3><div>${avsnitt(r.Forklaring)}</div></li>`).join('');
+  $('l-pr').innerHTML = C.Priser.map(r => `<li><div><h3>${esc(r.Tjeneste)}</h3><span class="small">${esc(r.Merknad)}</span></div><div>${r.Pris ? `<strong>${esc(/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris)}</strong>` : ''}<span class="small">${esc(r.Enhet)}</span></div></li>`).join('');
+  $('l-om').innerHTML = C['Om oss'].map(r => `<div class="pp"><div>${bilde(r.Bilde) ? `<img src="${bilde(r.Bilde)}" alt="Strektegning av ${esc(r.Navn)}">` : ''}<h2>${esc(r.Navn)}</h2>${r.Telefon ? `<a href="tel:${esc(r.Telefon.replace(/\s/g, ''))}">${esc(r.Telefon)}</a>` : ''}</div><div>${avsnitt(r.Tekst)}</div></div>`).join('');
+  const e = innst('E-post'), fb = lenke(innst('Facebook')), ig = lenke(innst('Instagram'));
+  $('l-ko').innerHTML = C['Om oss'].filter(r => r.Telefon).map(r => `<div><dt>${esc(r.Navn)}</dt><dd><a href="tel:${esc(r.Telefon.replace(/\s/g, ''))}">${esc(r.Telefon)}</a></dd></div>`).join('') + (e ? `<div><dt>E-post</dt><dd><a href="mailto:${esc(e)}">${esc(e)}</a></dd></div>` : '') + (innst('Adresse') ? `<div><dt>Adresse</dt><dd>${esc(innst('Adresse'))}</dd></div>` : '') + (fb ? `<div><dt>Facebook</dt><dd>${sosial(fb, 'facebook', 'Lykke Hundesenter på Facebook')}</dd></div>` : '') + (ig ? `<div><dt>Instagram</dt><dd>${sosial(ig, 'instagram', 'Lykke Hundesenter på Instagram')}</dd></div>` : '');
+  $('ft').innerHTML = (e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '') + (fb ? sosial(fb, 'facebook', 'Facebook') : '') + (ig ? sosial(ig, 'instagram', 'Instagram') : '');
+  // Kartbildene viser Rindalslina 2046. Ved ny adresse vises bare lenken til Google Maps.
+  const ad = innst('Adresse'), gm = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ad), vei = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ad);
+  $('map').innerHTML = ad ? `<h2>Finn fram</h2><p>${esc(ad)}</p>${/Rindalslina 2046/i.test(ad) ? `<div class="g"><a href="${gm}" ${NY}><img src="bilder/kart-oversikt.png" width="1200" height="720" loading="lazy" alt="Oversiktskart: hundesenteret ligger ved fylkesvei 65 mellom Rindal og Storås"></a><a href="${gm}" ${NY}><img src="bilder/kart-naer.png" width="1200" height="720" loading="lazy" alt="Nærkart: hundesenteret ligger på nordsiden av Rindalslina"></a></div><p class="small">Kart: © Kartverket</p>` : ''}<p class="act"><a class="b go" href="${vei}" ${NY}>Få veibeskrivelse</a><a class="b" href="${gm}" ${NY}>Åpne i Google Maps</a></p>` : '';
+}
+
+// ---------- Kalender ----------
+function kalender() {
+  const m = st.view == 'm', D = at(st.date), T = iso(new Date()), hs = hours();
+  $('vm').setAttribute('aria-pressed', m); $('vd').setAttribute('aria-pressed', !m);
+  $('ttl').textContent = m ? fmt(st.date, { month: 'long', year: 'numeric' }) : fmt(st.date, { weekday: 'long', day: 'numeric', month: 'long' });
+  const f = document.activeElement?.dataset?.k;
+  if (m) {
+    const y = D.getFullYear(), mo = D.getMonth(), lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(); let h = '<i></i>'.repeat(lead);
+    for (let i = 1; i <= n; i++) {
+      const d = iso(new Date(y, mo, i)), ps = PER.map(([nm, a, b]) => { const l = hs.filter(x => x >= a && x < b), t = l.filter(x => tatt(d, x)).length, p = l.length ? Math.round(t / l.length * 100) : -1; return [nm, p < 0 ? 'stengt' : l.length - t + ' av ' + l.length + ' ledige', p < 0 ? 'var(--line)' : `linear-gradient(90deg,var(--busy) ${p}%,var(--free) ${p}%)`]; });
+      h += `<button data-k="${d}" class="${d < T ? 'past' : d == T ? 'now' : ''}" aria-label="${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}. ${ps.map(q => q[0] + ': ' + q[1]).join(', ')}"><b>${i}</b><span class="pb">${ps.map(q => `<u style="background:${q[2]}" title="${q[0]}: ${q[1]}"></u>`).join('')}</span></button>`;
+    }
+    $('cal').innerHTML = '<div class="wk">' + ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'].map(x => `<span>${x}</span>`).join('') + '</div><div class="mon">' + h + '<i></i>'.repeat((7 - (lead + n) % 7) % 7) + '</div><div class="leg"><span><u style="background:var(--free)"></u>Ledig</span><span><u style="background:linear-gradient(90deg,var(--busy) 50%,var(--free) 50%)"></u>Delvis opptatt</span><span><u style="background:var(--busy)"></u>Fullt</span></div><p class="small">Strekene viser formiddag, ettermiddag (fra 12) og kveld (fra 17). Trykk på en dag for å se timene.</p>';
+  } else $('cal').innerHTML = '<div class="day">' + PER.map(([nm, a, b]) => { const l = hs.filter(x => x >= a && x < b); return l.length ? `<section><h3>${nm}</h3><div>` + l.map(h => { const k = key(st.date, h), t = tatt(st.date, h), g = forbi(st.date, h), s = st.cart.includes(k); return `<button class="slot ${t || g ? 'no' : s ? 'sel' : ''}" data-k="${k}" ${t || g ? 'disabled' : ''} aria-pressed="${s}"><span>${hr(h)}</span><small>${esc(t || (g ? 'Passert' : s ? 'Valgt' : 'Ledig'))}</small></button>`; }).join('') + '</div></section>' : ''; }).join('') + '</div>';
+  if (f) $('cal').querySelector(`[data-k="${f}"]`)?.focus({ preventScroll: true });
+  const led = []; if (month == iso(new Date()).slice(0, 7) || !store) for (let i = 0; i < 4 && led.length < 6; i++) { const d = new Date(); d.setDate(d.getDate() + i); for (const h of hs) if (led.length < 6 && iso(d).slice(0, 7) == (month || iso(d).slice(0, 7)) && !tatt(iso(d), h) && !forbi(iso(d), h)) led.push(key(iso(d), h)); }
+  if (led.length || !$('h-led').innerHTML) $('h-led').innerHTML = led.map(k => `<button data-led="${k}">${esc(naar(k))}</button>`).join('') || '<p class="small">Se kalenderen for ledige timer.</p>';
+  kurv();
+}
+function kurv() {
+  put('lykke-kurv', st.cart); const c = st.cart.sort((a, b) => at(un(a).d, un(a).h) - at(un(b).d, un(b).h)), n = +$('pers').value, sum = c.length * n * pris();
+  $('items').innerHTML = c.map(k => `<li><span>${esc(naar(k))}</span><button class="txt" data-rm="${k}">Fjern</button></li>`).join('') || '<li class="small">Velg en dag og trykk på ledige timer.</li>';
+  $('total').textContent = kr(sum); $('book').disabled = !c.length || busy || !store?.kan;
+  $('pill').hidden = !c.length || side() != 'booking'; $('pill').textContent = c.length + (c.length == 1 ? ' time' : ' timer') + ' valgt, ' + kr(sum);
+  const l = mine.filter(o => o.slots.some(k => !forbi(un(k).d, un(k).h))), fr = num(innst('Avbestillingsfrist i timer', 24)) * 36e5;
+  const rad = (o, a) => `<li><span>${o.slots.map(k => esc(naar(k))).join('<br>')}${a ? `<br><span class="small">${esc(o.name)}, ${esc(o.phone)}${o.email ? ', ' + esc(o.email) : ''}, ${esc(o.persons)} pers., ${kr(num(o.total))}</span>` : ''}</span>${a || o.slots.every(k => at(un(k).d, un(k).h) - Date.now() > fr) ? `<button class="txt" data-cx="${esc(o.ref)}" data-u="${esc(o.uid)}">Avbestill</button>` : '<span class="small">Fristen er ute</span>'}</li>`;
+  $('mine').hidden = !l.length; $('my').innerHTML = l.map(o => rad(o)).join('');
+  if (admin) $('all').innerHTML = orders.filter(o => o.slots.some(k => !forbi(un(k).d, un(k).h))).sort((a, b) => at(un(a.slots[0]).d, un(a.slots[0]).h) - at(un(b.slots[0]).d, un(b.slots[0]).h)).map(o => rad(o, 1)).join('') || '<li class="small">Ingen bestillinger ennå.</li>';
+}
+
+// ---------- Redigering ----------
+const HINT = { 'Siste nytt': 'Nyeste dato vises øverst. De to nyeste vises også på forsiden.', Kurs: 'Kurs med samme gruppe vises samlet. Skriv pris og start når de er klare.', Kalender: 'Sperrer hallen for booking, for eksempel til kurs. «Antall uker» gjentar samme ukedag og tid.', Priser: 'Vises på prislisten. Prisen som brukes i bookingen, endres under Innstillinger.', Regler: 'Vises nummerert i den rekkefølgen de står.', 'Om oss': 'Telefonnumrene vises også under Kontakt oss.', Innstillinger: 'Endre bare kolonnen «Verdi».' };
+const LANG = ['Tekst', 'Beskrivelse', 'Forklaring', 'Verdi'];
+function rediger() {
+  if (!admin) return; st.draft ||= structuredClone(C); const t = st.tab, inn = t == 'Innstillinger';
+  $('tabs').innerHTML = Object.keys(KOL).map(k => `<button data-tab="${k}" aria-pressed="${k == t}">${k}</button>`).join(''); $('hint').textContent = HINT[t]; $('add').hidden = inn;
+  $('rows').innerHTML = st.draft[t].map((r, i) => `<div class="row">${KOL[t].map(k => { const d = k == 'Dato' || (k == 'Start' && (dato(r[k]) || !r[k])), l = LANG.includes(k) && t != 'Kalender', v = r[k] ?? '', a = `id="e${i}-${KOL[t].indexOf(k)}" data-i="${i}" data-c="${k}"`; if (inn && k == 'Navn') return `<label class="l">${esc(v)}</label>`; return `<label class="${l ? 'l' : /Tittel|Kurs|Tjeneste|Regel|Merknad|Lenke|Bilde/.test(k) || t == 'Kalender' && k == 'Tekst' ? 'm' : ''}">${inn ? '' : k}${l ? `<textarea ${a} aria-label="${esc(inn ? r.Navn : k)}" rows="${String(v).length > 200 ? 7 : String(v).length > 70 ? 3 : 1}">${esc(v)}</textarea>` : `<input ${a} ${d ? 'type="date"' : ''} value="${esc(d ? dato(v) : v)}">`}</label>`; }).join('')}${inn ? '' : `<button class="txt" data-del="${i}">Slett raden</button>`}</div>`).join('');
+}
+$('rows').addEventListener('input', e => { const d = e.target.dataset; if (d.c) { st.draft[st.tab][d.i][d.c] = e.target.value; st.dirty = true; $('smsg').textContent = 'Ikke lagret ennå.'; } });
+$('add').onclick = () => { const r = Object.fromEntries(KOL[st.tab].map(k => [k, ''])); if (st.tab == 'Siste nytt') r.Dato = iso(new Date()); st.draft[st.tab].unshift(r); st.dirty = true; rediger(); $('rows').querySelector('input,textarea')?.focus(); };
+$('undo').onclick = () => { st.draft = null; st.dirty = false; $('smsg').textContent = ''; rediger(); };
+$('sv').onclick = async () => { $('sv').disabled = true; $('smsg').textContent = 'Lagrer …'; try { await store.lagre(st.draft); setInnhold(st.draft); st.draft = null; st.dirty = false; alt(); $('smsg').textContent = 'Lagret. Siden er oppdatert.'; } catch { $('smsg').textContent = 'Ble ikke lagret. Prøv igjen.'; } $('sv').disabled = false; };
+$('xl').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; $('smsg').textContent = 'Leser regnearket …';
+  try {
+    if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const w = XLSX.read(await f.arrayBuffer()), d = structuredClone(C); let n = 0;
+    for (const t in KOL) if (w.Sheets[t]) { n++; for (const a in w.Sheets[t]) { const c = w.Sheets[t][a]; if (c?.t == 'n' && c.v > 40000 && /^(Dato|Start)$/.test(w.Sheets[t][a.replace(/\d+/, '1')]?.v)) { const q = XLSX.SSF.parse_date_code(c.v); c.w = q.y + '-' + p2(q.m) + '-' + p2(q.d); } } d[t] = XLSX.utils.sheet_to_json(w.Sheets[t], { raw: false, defval: '' }).map(r => Object.fromEntries(KOL[t].map(k => [k, String(r[k] ?? '').trim()]))).filter(r => Object.values(r).some(Boolean)); }
+    if (!n) throw 0; st.draft = d; st.dirty = true; rediger(); $('smsg').textContent = n + ' faner er hentet inn. Se over og trykk «Lagre».';
+  } catch { $('smsg').textContent = 'Fant ingen kjente faner i filen. Bruk malen for regnearket.'; } e.target.value = '';
+};
+
+// ---------- Lagring: regneark, Claude-demo eller bare i minnet ----------
+const kall = async b => { const r = await fetch(API, { method: 'POST', body: JSON.stringify(b) }), j = await r.json(); if (j.feil) throw Object.assign(new Error(j.feil), { vis: 1 }); return j; };
+function regneark() {
+  mine = get('lykke-mine') || [];
+  const hent = async m => { const r = await fetch(API + '?m=' + m); const j = await r.json(); if (j.feil) throw 0; return j; };
+  return { kan: true, async maaned(m) { const j = await hent(m); if (m != month) return; setInnhold(j.innhold); put('lykke-innhold', C); booked = new Set(j.opptatt); alt(); },
+    async book(o) { const j = await kall({ handling: 'book', ...o }); if (j.opptatt?.length) return j.opptatt; o.ref = j.ref; o.slots.forEach(k => booked.add(k)); mine.push(o); put('lykke-mine', mine); return []; },
+    async avbestill(o) { await kall({ handling: 'avbestill', ref: o.ref }); o.slots.forEach(k => booked.delete(k)); mine = mine.filter(x => x.ref != o.ref); put('lykke-mine', mine); } };
+}
+function minne() {
+  return { kan: true, async maaned() {}, async book(o) { o.ref = 'r' + Date.now(); o.slots.forEach(k => booked.add(k)); mine.push(o); orders = mine; return []; }, async avbestill(o) { o.slots.forEach(k => booked.delete(k)); orders = mine = mine.filter(x => x != o); }, async lagre() {} };
+}
+function claudeDb(db, uid, kan) {
+  const tab = Math.random().toString(36).slice(2), free = async (k, ref) => { const r = db.doc('slots/' + k), s = await r.get(); if (s.exists && s.data().ref == ref) await r.delete(); }; let off;
+  const flat = (items, u) => Object.values(items || {}).filter(o => o && Array.isArray(o.slots) && o.slots.length && o.status != 'avbestilt').map(o => ({ ...o, uid: u }));
+  const lost = () => note('Siden har mistet kontakten med lagringen. Last den på nytt.');
+  db.doc('content/main').onSnapshot(s => { if (s.exists) { setInnhold(s.data()); alt(); if (!st.dirty) { st.draft = null; if (side() == 'rediger') rediger(); } } }, lost);
+  db.doc('orders/' + uid).onSnapshot(s => { mine = flat(s.data()?.items, uid); kurv(); }, () => {});
+  if (admin) db.collection('orders').onSnapshot(s => { orders = s.docs.flatMap(d => flat(d.data()?.items, d.id)); kurv(); }, () => {});
+  return { kan,
+    async maaned(m) { off?.(); off = db.collection('slots').where('date', '>=', m + '-01').where('date', '<=', m + '-31').onSnapshot(s => { booked = new Set(s.docs.filter(d => d.data()?.ref).map(d => d.id)); if (!busy) st.cart = st.cart.filter(k => !booked.has(k)); kalender(); }, lost); },
+    async book(o) {
+      const ref = Date.now().toString(36) + tab.slice(0, 4), got = [], tapt = [];
+      try {
+        for (const k of o.slots) { const r = db.doc('slots/' + k), a = await r.acquire({ holder: tab, ttlMs: 8000 }), s = a.acquired && await r.get(); if (!a.acquired || s.exists && s.data().ref) tapt.push(k); else { await r.set({ date: un(k).d, ref }); got.push(k); } }
+        if (tapt.length) { for (const k of got) await free(k, ref); return tapt; }
+        const d = db.doc('orders/' + uid), v = { ...o, ref, status: 'ny', created: new Date().toISOString() }; (await d.get()).exists ? await d.update({ items: { [ref]: v } }) : await d.set({ items: { [ref]: v } }); return [];
+      } catch (e) { for (const k of got) await free(k, ref).catch(() => {}); throw e; }
+    },
+    async avbestill(o) { for (const k of o.slots) await free(k, o.ref); await db.doc('orders/' + o.uid).update({ items: { [o.ref]: { status: 'avbestilt' } } }); },
+    async lagre(c) { await db.doc('content/main').set(structuredClone(c)); } };
+}
+
+// ---------- Hendelser ----------
+const note = t => { $('note').firstElementChild.textContent = t; $('note').hidden = !t; };
+const hentMnd = () => { const m = st.date.slice(0, 7); if (!store || m == month) return; month = m; booked = new Set(store.behold ? booked : []); store.maaned(m).catch(() => { month = ''; note('Får ikke hentet kalenderen akkurat nå. Ledige timer kan være feil.'); }); };
+const alt = () => { innhold(); st.cart = st.cart.filter(k => !forbi(un(k).d, un(k).h) && (busy || !tatt(un(k).d, un(k).h))); kalender(); };
+const side = () => { const h = location.hash.slice(1) || 'hjem'; return $('p-' + h) && (h != 'rediger' || admin) ? h : 'hjem'; };
+function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); kurv(); if (topp) scrollTo(0, 0); }
+addEventListener('hashchange', () => vis(1));
+$('mb').onclick = () => $('mb').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
+$('nav').onclick = e => { if (e.target.hash == location.hash) vis(1); };
+const flytt = n => { const d = at(st.date); if (st.view == 'm') { d.setDate(1); d.setMonth(d.getMonth() + n); } else d.setDate(d.getDate() + n); st.date = iso(d); hentMnd(); kalender(); };
+$('prev').onclick = () => flytt(-1); $('next').onclick = () => flytt(1); $('today').onclick = () => { st.date = iso(new Date()); hentMnd(); kalender(); };
+$('vm').onclick = () => { st.view = 'm'; kalender(); }; $('vd').onclick = () => { st.view = 'd'; kalender(); };
+$('pers').onchange = kurv; $('pill').onclick = () => document.querySelector('aside').scrollIntoView({ behavior: 'smooth' });
+$('f').onsubmit = async e => {
+  e.preventDefault(); if (busy || !st.cart.length) return; const n = +$('pers').value, vil = st.cart.filter(k => !forbi(un(k).d, un(k).h)); if (vil.length != st.cart.length) { st.cart = vil; kurv(); $('msg').textContent = 'En time hadde passert og er fjernet. Se over og prøv igjen.'; return; }
+  busy = true; kurv(); $('msg').textContent = 'Reserverer …';
+  try {
+    const tapt = await store.book({ slots: vil, name: $('nm').value.trim(), phone: $('tl').value.trim(), email: $('ep').value.trim(), persons: n, total: vil.length * n * pris() });
+    if (tapt.length) { tapt.forEach(k => booked.add(k)); st.cart = vil.filter(k => !tapt.includes(k)); $('msg').textContent = 'Opptatt: ' + tapt.map(naar).join(' og ') + '. Ingenting er reservert. Velg en ny time.'; }
+    else { st.cart = []; $('f').reset(); $('msg').textContent = 'Reservert: ' + vil.map(naar).join(' og ') + '. Velkommen!'; }
+  } catch (x) { $('msg').textContent = x.vis ? x.message : 'Reservasjonen gikk ikke gjennom. Prøv igjen.'; }
+  busy = false; kalender();
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.rm) { st.cart = st.cart.filter(k => k != d.rm); kalender(); }
+  else if (d.led) { st.date = un(d.led).d; st.view = 'd'; if (!st.cart.includes(d.led)) st.cart.push(d.led); location.hash = 'booking'; hentMnd(); kalender(); }
+  else if (d.tab) { st.tab = d.tab; rediger(); }
+  else if (d.del) { st.draft[st.tab].splice(+d.del, 1); st.dirty = true; $('smsg').textContent = 'Raden er fjernet. Trykk «Lagre» for å bekrefte.'; rediger(); }
+  else if (d.cx) { if (!d.ok) { d.ok = 1; b.textContent = 'Trykk igjen for å avbestille'; return; } b.disabled = true; const o = [...mine, ...orders].find(x => x.ref == d.cx); try { await store.avbestill(o); kalender(); } catch (x) { b.disabled = false; b.textContent = x.vis ? x.message : 'Gikk ikke. Prøv igjen'; } }
+  else if (b.parentElement.className == 'mon') { st.date = d.k; st.view = 'd'; kalender(); }
+  else if (b.classList.contains('slot')) { st.cart = st.cart.includes(d.k) ? st.cart.filter(q => q != d.k) : [...st.cart, d.k]; $('msg').textContent = ''; kalender(); }
+});
+
+async function koble() {
+  if (API) { const c = get('lykke-innhold'); if (c) setInnhold(c); alt(); vis(); store = regneark(); hentMnd(); return; }
+  alt(); vis(); let db, user;
+  if (window.claude?.use) try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } catch {}
+  const uid = await user?.id();
+  if (db && uid) { admin = await user.canEdit().catch(() => false); const kan = await user.can('data.write').catch(() => null) !== false; store = claudeDb(db, uid, kan); if (!kan) note('Du kan se siden, men ikke reservere timer i demoen.'); }
+  else { store = minne(); store.behold = true; admin = !window.claude?.use; note('Demo: bestillinger og endringer lagres ikke her.'); }
+  $('edl').hidden = !admin; hentMnd(); alt(); vis();
+}
+const FELT = ['nm', 'tl', 'ep', 'pers'];
+const start = d => { st.cart = get('lykke-kurv') || []; if (d?.st) { st = d.st; FELT.forEach(i => $(i).value = d.f[i]); } koble(); };
+window.claude?.hot?.snapshot?.(() => ({ st, f: Object.fromEntries(FELT.map(i => [i, $(i).value])) }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}

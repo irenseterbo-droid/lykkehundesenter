@@ -1,0 +1,49 @@
+# Lykke Hundesenter – nettside
+
+Siden er ren HTML og JavaScript. Innhold, kalender og bookinger ligger i et Google Regneark.
+
+## Slik oppdaterer du siden
+
+Åpne regnearket på PC eller i Google Regneark-appen, endre en celle, og last nettsiden på nytt. Det er alt.
+
+| Fane | Hva den styrer |
+| --- | --- |
+| Siste nytt | Nyheter. Nyeste dato øverst, de to nyeste på forsiden |
+| Kurs | Kurslisten, med start, pris og status |
+| Kalender | Tider hallen er sperret, for eksempel til kurs. «Antall uker» gjentar ukentlig |
+| Priser | Prislisten |
+| Regler | Reglene for hallen |
+| Om oss | Tekst, telefon og bilde for hver person |
+| Innstillinger | Åpningstider, timepris, lenker og faste tekster |
+| Bookinger | Fylles ut av nettsiden. Skriv «Avbestilt» i Status for å frigjøre en time |
+
+Ikke endre fanenavn eller overskriftene i rad 1.
+
+Bilde i en nyhet: legg bildet i Google Disk, del det med «Alle med lenken», og lim lenken inn i kolonnen Bilde.
+
+## Koble til regnearket (gjøres én gang)
+
+1. Last opp `Lykke Hundesenter innhold.xlsx` til Google Disk. Åpne filen og velg **Fil > Lagre som Google Regneark**.
+2. Sjekk at tidssonen er Oslo: **Fil > Innstillinger**.
+3. Velg **Utvidelser > Apps Script**. Slett det som står der, lim inn alt fra `apps-script/Kode.gs`, og lagre.
+4. Velg **Implementer > Ny implementering > Nettapp**. Kjør som: **meg**. Hvem har tilgang: **alle**. Godkjenn tilgangen.
+5. Kopier adressen som slutter på `/exec`, og lim den inn i `config.js`.
+
+Endrer du `Kode.gs` senere, velg **Implementer > Administrer implementeringer > Rediger > Ny versjon**. Da beholder du samme adresse.
+
+Regnearket inneholder navn og telefonnumre. Ikke del det med andre enn dem som driver senteret.
+
+## Publisere
+
+1. Legg filene i et GitHub-repo.
+2. I Cloudflare: opprett et Pages-prosjekt og koble det til repoet. Ingen byggekommando, og mappen er roten (`/`).
+3. Hver endring i repoet publiseres automatisk.
+
+## Gjenstår før ekte kunder
+
+- Vipps-betaling og innlogging, når organisasjonsnummer og Vipps-avtale er på plass
+- Fjern linjen med `noindex` i `index.html`, så siden vises i Google
+- Personvernerklæring
+- Riktige åpningstider og avbestillingsfrist
+- Flytter dere, bytt kartbildene i `bilder/` (de viser Rindalslina 2046)
+- Fjern eksempelnyheten og eksemplene i fanen Kalender, og tøm «Merknad i kalenderen»
