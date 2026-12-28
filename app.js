@@ -153,6 +153,17 @@ function claudeDb(db, uid, kan) {
     async lagre(c) { await db.doc('content/main').set(structuredClone(c)); } };
 }
 
+// ---------- Hunden logrer med ujevne mellomrom ----------
+const tilf = (a, b) => a + Math.random() * (b - a);
+function logre() {
+  if (!document.hidden && side() == 'hjem' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const n = Math.round(tilf(2, 6)), v = tilf(9, 15), k = [0]; for (let i = 0; i < n; i++) k.push(-v * tilf(.75, 1), v * tilf(.75, 1)); k.push(0);
+    $('hale').animate(k.map(g => ({ transform: `rotate(${g}deg)`, easing: 'ease-in-out' })), { duration: k.length * tilf(120, 170) });
+  }
+  setTimeout(logre, tilf(2500, 8000));
+}
+setTimeout(logre, 1200);
+
 // ---------- Hendelser ----------
 const note = t => { $('note').firstElementChild.textContent = t; $('note').hidden = !t; };
 const hentMnd = () => { const m = st.date.slice(0, 7); if (!store || m == month) return; month = m; booked = new Set(store.behold ? booked : []); store.maaned(m).catch(() => { month = ''; note('Får ikke hentet kalenderen akkurat nå. Ledige timer kan være feil.'); }); };
