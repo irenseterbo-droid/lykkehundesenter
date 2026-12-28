@@ -46,9 +46,25 @@ function innhold() {
   const e = innst('E-post'), fb = lenke(innst('Facebook')), ig = lenke(innst('Instagram'));
   $('l-ko').innerHTML = C['Om oss'].filter(r => r.Telefon).map(r => `<div><dt>${esc(r.Navn)}</dt><dd><a href="tel:${esc(r.Telefon.replace(/\s/g, ''))}">${esc(r.Telefon)}</a></dd></div>`).join('') + (e ? `<div><dt>E-post</dt><dd><a href="mailto:${esc(e)}">${esc(e)}</a></dd></div>` : '') + (innst('Adresse') ? `<div><dt>Adresse</dt><dd>${esc(innst('Adresse'))}</dd></div>` : '') + (fb ? `<div><dt>Facebook</dt><dd>${sosial(fb, 'facebook', 'Lykke Hundesenter på Facebook')}</dd></div>` : '') + (ig ? `<div><dt>Instagram</dt><dd>${sosial(ig, 'instagram', 'Lykke Hundesenter på Instagram')}</dd></div>` : '');
   $('ft').innerHTML = (e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '') + (fb ? sosial(fb, 'facebook', 'Facebook') : '') + (ig ? sosial(ig, 'instagram', 'Instagram') : '');
-  // Kartbildene viser Rindalslina 2046. Ved ny adresse vises bare lenken til Google Maps.
-  const ad = innst('Adresse'), gm = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ad), vei = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ad);
-  $('map').innerHTML = ad ? `<h2>Finn fram</h2><p>${esc(ad)}</p>${/Rindalslina 2046/i.test(ad) ? `<div class="g"><a href="${gm}" ${NY}><img src="bilder/kart-oversikt.png" width="1200" height="720" loading="lazy" alt="Oversiktskart: hundesenteret ligger ved fylkesvei 65 mellom Rindal og Storås"></a><a href="${gm}" ${NY}><img src="bilder/kart-naer.png" width="1200" height="720" loading="lazy" alt="Nærkart: hundesenteret ligger på nordsiden av Rindalslina"></a></div><p class="small">Kart: © Kartverket</p>` : ''}<p class="act"><a class="b go" href="${vei}" ${NY}>Få veibeskrivelse</a><a class="b" href="${gm}" ${NY}>Åpne i Google Maps</a></p>` : '';
+  // Kartet er satt til Rindalslina 2046. Ved ny adresse vises bare knappene til Google Maps, til STED i koden er endret.
+  const ad = innst('Adresse'), q = encodeURIComponent(ad);
+  document.querySelectorAll('.kart').forEach(e => e.hidden = !/Rindalslina 2046/i.test(ad));
+  document.querySelectorAll('.finn').forEach(e => e.innerHTML = ad ? `<p>${esc(ad)}</p><p class="act"><a class="b go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" ${NY}>Få veibeskrivelse</a><a class="b" href="https://www.google.com/maps/search/?api=1&query=${q}" ${NY}>Åpne i Google Maps</a></p>` : '');
+}
+
+// ---------- Kart ----------
+const STED = [63.102363, 9.411738], FASTE = [['oversikt', 0, 1025710, 9112195, 1069710, 9138595], ['middels', 13, 1042310, 9122155, 1053110, 9128635], ['naer', 15, 1046410, 9124615, 1049010, 9126175]];
+function kart(s) {
+  const el = $('p-' + s).querySelector('.kart'); if (!el || el.hidden || !window.L) return; if (el.kart) { el.kart.invalidateSize(); return; }
+  const m = el.kart = L.map(el, { center: STED, zoom: 13, minZoom: 6, maxZoom: 17, scrollWheelZoom: false, zoomControl: false });
+  L.control.zoom({ zoomInTitle: 'Zoom inn', zoomOutTitle: 'Zoom ut' }).addTo(m); m.attributionControl.setPrefix(false).addAttribution('© Kartverket'); m.on('click', () => m.scrollWheelZoom.enable());
+  // Lagrede kartbilder brukes i Claude-demoen, og hvis Kartverkets karttjeneste er nede
+  const faste = () => {
+    const p = (x, y) => L.CRS.EPSG3857.unproject(L.point(x, y)), lag = FASTE.map(([n, z, a, b, c, d], i) => [z, L.imageOverlay('bilder/kart-' + n + '.png', L.latLngBounds(p(a, b), p(c, d)), { zIndex: i + 1 })]);
+    const v = () => lag.forEach(([z, l]) => m.getZoom() >= z ? l.addTo(m) : l.remove()); m.setMinZoom(11).setMaxBounds(lag[0][1].getBounds()); m.on('zoomend', v); v();
+  };
+  if (window.claude) faste(); else { const t = L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png', { maxZoom: 17 }).addTo(m); let ok = 0; t.on('tileload', () => ok = 1); t.on('tileerror', () => { if (!ok && m.hasLayer(t)) { t.remove(); faste(); } }); }
+  L.marker(STED, { title: 'Lykke Hundesenter', alt: 'Lykke Hundesenter', icon: L.divIcon({ className: '', iconSize: [40, 52], iconAnchor: [20, 52], popupAnchor: [0, -46], html: '<svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 51C8 34 2 28 2 19a18 18 0 0 1 36 0c0 9-6 15-18 32z" fill="#8e1b1f" stroke="#fff" stroke-width="2"/><circle cx="20" cy="19" r="7" fill="#fff"/></svg>' }) }).addTo(m).bindPopup('<b>Lykke Hundesenter</b><br>Rindalslina 2046');
 }
 
 // ---------- Kalender ----------
@@ -141,7 +157,7 @@ const note = t => { $('note').firstElementChild.textContent = t; $('note').hidde
 const hentMnd = () => { const m = st.date.slice(0, 7); if (!store || m == month) return; month = m; booked = new Set(store.behold ? booked : []); store.maaned(m).catch(() => { month = ''; note('Får ikke hentet kalenderen akkurat nå. Ledige timer kan være feil.'); }); };
 const alt = () => { innhold(); st.cart = st.cart.filter(k => !forbi(un(k).d, un(k).h) && (busy || !tatt(un(k).d, un(k).h))); kalender(); };
 const side = () => { const h = location.hash.slice(1) || 'hjem'; return $('p-' + h) && (h != 'rediger' || admin) ? h : 'hjem'; };
-function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); kurv(); if (topp) scrollTo(0, 0); }
+function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); kart(s); kurv(); if (topp) scrollTo(0, 0); }
 addEventListener('hashchange', () => vis(1));
 $('mb').onclick = () => $('mb').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
 $('nav').onclick = e => { if (e.target.hash == location.hash) vis(1); };

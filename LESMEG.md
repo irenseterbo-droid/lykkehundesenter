@@ -45,5 +45,5 @@ Regnearket inneholder navn og telefonnumre. Ikke del det med andre enn dem som d
 - Fjern linjen med `noindex` i `index.html`, så siden vises i Google
 - Personvernerklæring
 - Riktige åpningstider og avbestillingsfrist
-- Flytter dere, bytt kartbildene i `bilder/` (de viser Rindalslina 2046)
+- Flytter dere, endre `STED` og adressen for kartet i `app.js` (det viser Rindalslina 2046)
 - Fjern eksempelnyheten og eksemplene i fanen Kalender, og tøm «Merknad i kalenderen»
