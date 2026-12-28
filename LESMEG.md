@@ -47,3 +47,7 @@ Regnearket inneholder navn og telefonnumre. Ikke del det med andre enn dem som d
 - Riktige åpningstider og avbestillingsfrist
 - Flytter dere, endre `STED` og adressen for kartet i `app.js` (det viser Rindalslina 2046)
 - Fjern eksempelnyheten og eksemplene i fanen Kalender, og tøm «Merknad i kalenderen»
+
+## Når koden endres
+
+Øk tallet i `?v=3` nederst i `index.html` når en .js-fil endres. Da får alle den nye versjonen med en gang. Gjelder ikke endringer i regnearket.
