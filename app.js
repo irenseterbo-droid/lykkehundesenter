@@ -45,7 +45,7 @@ function innhold() {
   $('l-om').innerHTML = C['Om oss'].map(r => `<div class="pp"><div>${bilde(r.Bilde) ? `<img src="${bilde(r.Bilde)}" alt="Strektegning av ${esc(r.Navn)}">` : ''}<h2>${esc(r.Navn)}</h2>${r.Telefon ? `<a href="tel:${esc(r.Telefon.replace(/\s/g, ''))}">${esc(r.Telefon)}</a>` : ''}</div><div>${avsnitt(r.Tekst)}</div></div>`).join('');
   const e = innst('E-post'), fb = lenke(innst('Facebook')), ig = lenke(innst('Instagram'));
   $('l-ko').innerHTML = C['Om oss'].filter(r => r.Telefon).map(r => `<div><dt>${esc(r.Navn)}</dt><dd><a href="tel:${esc(r.Telefon.replace(/\s/g, ''))}">${esc(r.Telefon)}</a></dd></div>`).join('') + (e ? `<div><dt>E-post</dt><dd><a href="mailto:${esc(e)}">${esc(e)}</a></dd></div>` : '') + (innst('Adresse') ? `<div><dt>Adresse</dt><dd>${esc(innst('Adresse'))}</dd></div>` : '') + (fb ? `<div><dt>Facebook</dt><dd>${sosial(fb, 'facebook', 'Lykke Hundesenter på Facebook')}</dd></div>` : '') + (ig ? `<div><dt>Instagram</dt><dd>${sosial(ig, 'instagram', 'Lykke Hundesenter på Instagram')}</dd></div>` : '');
-  $('ft').innerHTML = (e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '') + (fb ? sosial(fb, 'facebook', 'Facebook') : '') + (ig ? sosial(ig, 'instagram', 'Instagram') : '');
+  $('ft').innerHTML = (e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '') + '<div class="ss">' + (fb ? sosial(fb, 'facebook', 'Facebook') : '') + (ig ? sosial(ig, 'instagram', 'Instagram') : '') + '</div>';
   // Kartet er satt til Rindalslina 2046. Ved ny adresse vises bare knappene til Google Maps, til STED i koden er endret.
   const ad = innst('Adresse'), q = encodeURIComponent(ad);
   document.querySelectorAll('.kart').forEach(e => e.hidden = !/Rindalslina 2046/i.test(ad));
