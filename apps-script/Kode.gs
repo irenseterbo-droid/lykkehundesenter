@@ -99,5 +99,5 @@ function innstillinger_() { const o = {}; les_('Innstillinger').forEach(r => o[r
 function tall_(v, std) { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? std : n; }
 function kort_(v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); }
 function trygg_(s) { return /^[=+\-@]/.test(s) ? "'" + s : s; } // hindrer at kundetekst blir formler
-function epost_(til, emne, tekst) { if (!til) return; try { if (MailApp.getRemainingDailyQuota() > 0) MailApp.sendEmail(til, emne, tekst, { name: 'Lykke Hundesenter' }); } catch (x) { console.error(x); } }
+function epost_(til, emne, tekst) { if (!til) return; try { if (MailApp.getRemainingDailyQuota() > 0) MailApp.sendEmail(til, emne, tekst, { name: 'Lykke Hundesenter', replyTo: innstillinger_()['E-post'] || undefined }); } catch (x) { console.error(x); } }
 function svar_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
