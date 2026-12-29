@@ -20,7 +20,7 @@ Siden er ren HTML og JavaScript. Innhold, kalender og bookinger ligger i et Goog
 
 Ikke endre fanenavn eller overskriftene i rad 1.
 
-Bilde i en nyhet: legg bildet i en mappe på Google Disk som er delt med «Alle med lenken», og lim lenken til bildet inn i kolonnen Bilde. Flere bilder: én lenke per linje.
+Bilde i en nyhet eller på et kurs: legg bildet i en mappe på Google Disk som er delt med «Alle med lenken», og lim lenken til bildet inn i kolonnen Bilde. Nyheter kan ha flere bilder, med én lenke per linje. Kurs viser ett.
 
 ## Koble til regnearket (gjøres én gang)
 

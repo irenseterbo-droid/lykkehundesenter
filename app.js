@@ -14,6 +14,7 @@ const lenke = u => /^https:\/\//.test(String(u || '').trim()) ? esc(u.trim()) : 
 const driveId = u => (String(u || '').match(/(?:drive|docs)\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:[^#\s]*&)?id=)([\w-]+)/) || [])[1];
 const bilde = u => { u = String(u || '').trim(); const d = driveId(u); return d ? 'https://lh3.googleusercontent.com/d/' + d + '=w1200' : /^bilder\/[\w.-]+$/.test(u) ? esc(u) : lenke(u); };
 const bilder = t => String(t || '').split(/[\s,]+/).map(bilde).filter(Boolean);
+const kursbilde = r => { const b = bilder(r.Bilde)[0]; return b ? `<div class="bi"><img src="${b}" alt="Bilde til ${esc(r.Kurs)}" loading="lazy"></div>` : ''; };
 // Virker ikke bildet fra Google Disk, prøves Googles forhåndsvisning. Ellers fjernes det.
 const bildefeil = i => { const d = (i.src.match(/googleusercontent\.com\/d\/([\w-]+)/) || [])[1]; if (d) i.src = 'https://drive.google.com/thumbnail?id=' + d + '&sz=w1200'; else (i.closest('.bi') && !i.nextElementSibling && !i.previousElementSibling ? i.parentElement : i).remove(); };
 const NY = 'target="_blank" rel="noopener"', sosial = (u, n, t) => `<a class="so" href="${u}" ${NY}><i class="fa-brands fa-${n}" aria-hidden="true"></i>${t}</a>`;
@@ -41,11 +42,10 @@ function innhold() {
   document.querySelectorAll('[data-s]').forEach(e => { e.textContent = innst(e.dataset.s); e.hidden = !e.textContent; });
   const ny = [...C['Siste nytt']].sort((a, b) => dato(b.Dato).localeCompare(dato(a.Dato)));
   $('l-ny').innerHTML = ny.map(nyhet(8)).join('') || '<p>Ingen nyheter ennå.</p>'; $('h-ny').innerHTML = ny.slice(0, 2).map(nyhet(1)).join('');
-  document.querySelectorAll('article img').forEach(i => i.onerror = () => bildefeil(i));
   const g = new Map(); C.Kurs.forEach(r => g.set(r.Gruppe, [...(g.get(r.Gruppe) || []), r]));
-  $('l-ku').innerHTML = [...g].map(([n, l]) => `<div><h2>${esc(n)}</h2><ul class="crs">${l.map(r => `<li><h3>${esc(r.Kurs)}</h3>${avsnitt(r.Beskrivelse)}</li>`).join('')}</ul></div>`).join('');
+  $('l-ku').innerHTML = [...g].map(([n, l]) => `<div><h2>${esc(n)}</h2><ul class="crs">${l.map(r => `<li><h3>${esc(r.Kurs)}</h3>${avsnitt(r.Beskrivelse)}${kursbilde(r)}</li>`).join('')}</ul></div>`).join('');
   const nk = C['Neste kurs'].filter(r => !dato(r['Siste dag']) || dato(r['Siste dag']) >= iso(new Date()));
-  $('l-nk').innerHTML = nk.map(r => { const t = String(r['Påmelding'] || ''), nr = /^[+\d\s]{8,}$/.test(t); return `<div class="nk"><div><h2>${esc(r.Kurs)}</h2><ul>${String(r.Kursdager || '').split('\n').filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join('')}</ul></div><div>${r.Pris ? `<strong>${esc(/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris)}</strong>` : ''}${r.Betaling ? `<p>${esc(r.Betaling)}</p>` : ''}${r.Plasser ? `<p>${esc(r.Plasser)}</p>` : ''}${t ? (nr ? `<a class="b" href="tel:${esc(t.replace(/\s/g, ''))}">Meld deg på: ${esc(t)}</a>` : `<p>Påmelding: ${esc(t)}</p>`) : ''}</div></div>`; }).join('');
+  $('l-nk').innerHTML = nk.map(r => { const t = String(r['Påmelding'] || ''), nr = /^[+\d\s]{8,}$/.test(t); return `<div class="nk"><div><h2>${esc(r.Kurs)}</h2><ul>${String(r.Kursdager || '').split('\n').filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join('')}</ul></div><div>${r.Pris ? `<strong>${esc(/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris)}</strong>` : ''}${r.Betaling ? `<p>${esc(r.Betaling)}</p>` : ''}${r.Plasser ? `<p>${esc(r.Plasser)}</p>` : ''}${t ? (nr ? `<a class="b" href="tel:${esc(t.replace(/\s/g, ''))}">Meld deg på: ${esc(t)}</a>` : `<p>Påmelding: ${esc(t)}</p>`) : ''}</div>${kursbilde(r)}</div>`; }).join('');
   $('nkh').hidden = !nk.length;
   $('l-re').innerHTML = C.Regler.map(r => `<li><h3>${esc(r.Regel)}</h3><div>${avsnitt(r.Forklaring)}</div></li>`).join('');
   $('l-pr').innerHTML = C.Priser.map(r => `<li><div><h3>${esc(r.Tjeneste)}</h3><span class="small">${esc(r.Merknad)}</span></div><div>${r.Pris ? `<strong>${esc(/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris)}</strong>` : ''}<span class="small">${esc(r.Enhet)}</span></div></li>`).join('');
@@ -178,6 +178,7 @@ const alt = () => { innhold(); st.cart = st.cart.filter(k => !forbi(un(k).d, un(
 const side = () => { const h = location.hash.slice(1) || 'hjem'; return $('p-' + h) && (h != 'rediger' || admin) ? h : 'hjem'; };
 function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); kart(s); kurv(); if (topp) scrollTo(0, 0); }
 addEventListener('hashchange', () => vis(1));
+addEventListener('error', e => { if (e.target.matches?.('.bi img')) bildefeil(e.target); }, true);
 $('mb').onclick = () => $('mb').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
 $('nav').onclick = e => { if (e.target.hash == location.hash) vis(1); };
 const flytt = n => { const d = at(st.date); if (st.view == 'm') { d.setDate(1); d.setMonth(d.getMonth() + n); } else d.setDate(d.getDate() + n); st.date = iso(d); hentMnd(); kalender(); };

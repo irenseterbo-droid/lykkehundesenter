@@ -2,8 +2,8 @@
 // Når regnearket er koblet til, er det regnearket som gjelder.
 window.LYKKE_KOLONNER = {
   'Siste nytt': ['Dato', 'Tittel', 'Tekst', 'Lenke', 'Bilde'],
-  'Neste kurs': ['Kurs', 'Kursdager', 'Pris', 'Plasser', 'Påmelding', 'Betaling', 'Siste dag'],
-  'Kurs': ['Gruppe', 'Kurs', 'Beskrivelse'],
+  'Neste kurs': ['Kurs', 'Kursdager', 'Pris', 'Plasser', 'Påmelding', 'Betaling', 'Siste dag', 'Bilde'],
+  'Kurs': ['Gruppe', 'Kurs', 'Beskrivelse', 'Bilde'],
   'Kalender': ['Dato', 'Fra', 'Til', 'Tekst', 'Antall uker'],
   'Priser': ['Tjeneste', 'Pris', 'Enhet', 'Merknad'],
   'Regler': ['Regel', 'Forklaring'],
