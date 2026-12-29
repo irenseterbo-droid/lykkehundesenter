@@ -76,7 +76,7 @@ window.LYKKE_INNHOLD = (() => {
       ['Betaling', 'Betaling på nett kommer senere. Du reserverer uten å betale nå.'],
       ['Regelbrudd', 'Brudd på reglene kan føre til utestengelse og/eller et gebyr på 500 kr.'],
       ['Adresse', 'Rindalslina 2046, 6658 Rindalsskogen'],
-      ['Org.nummer', '123 456 789 (eksempel)'],
+      ['Org.nummer', '938 988 021'],
       ['E-post', 'lykkehundesenter@gmail.com'],
       ['Facebook', 'https://www.facebook.com/profile.php?id=61597472890571'],
       ['Instagram', 'https://www.instagram.com/lykkehundesenter/'],

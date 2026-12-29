@@ -45,7 +45,6 @@ Regnearket inneholder navn og telefonnumre. Ikke del det med andre enn dem som d
 - Vipps-betaling og innlogging, når organisasjonsnummer og Vipps-avtale er på plass
 - Fjern linjen med `noindex` i `index.html`, så siden vises i Google
 - Personvernerklæring
-- Riktig organisasjonsnummer under Innstillinger (eksempelnummer nå)
 - Flytter dere, endre `STED` og adressen for kartet i `app.js` (det viser Rindalslina 2046)
 
 ## Når koden endres
