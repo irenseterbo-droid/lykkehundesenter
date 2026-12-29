@@ -11,7 +11,11 @@ const kl = (v, up) => { const m = String(v ?? '').match(/^(\d\d?)(?:[:.](\d\d))?
 const key = (d, h) => d + '_0_' + h, un = k => { const q = k.split('_'); return { d: q[0], h: +q[2] }; };
 const avsnitt = t => String(t ?? '').split(/\n\s*\n/).filter(x => x.trim()).map(x => '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>').join('');
 const lenke = u => /^https:\/\//.test(String(u || '').trim()) ? esc(u.trim()) : '';
-const bilde = u => { const m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/); return /^bilder\/[\w.-]+$/.test(String(u || '').trim()) ? esc(u.trim()) : lenke(m ? 'https://lh3.googleusercontent.com/d/' + m[1] : u); };
+const driveId = u => (String(u || '').match(/(?:drive|docs)\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:[^#\s]*&)?id=)([\w-]+)/) || [])[1];
+const bilde = u => { u = String(u || '').trim(); const d = driveId(u); return d ? 'https://lh3.googleusercontent.com/d/' + d + '=w1200' : /^bilder\/[\w.-]+$/.test(u) ? esc(u) : lenke(u); };
+const bilder = t => String(t || '').split(/[\s,]+/).map(bilde).filter(Boolean);
+// Virker ikke bildet fra Google Disk, prøves Googles forhåndsvisning. Ellers fjernes det.
+const bildefeil = i => { const d = (i.src.match(/googleusercontent\.com\/d\/([\w-]+)/) || [])[1]; if (d) i.src = 'https://drive.google.com/thumbnail?id=' + d + '&sz=w1200'; else (i.closest('.bi') && !i.nextElementSibling && !i.previousElementSibling ? i.parentElement : i).remove(); };
 const NY = 'target="_blank" rel="noopener"', sosial = (u, n, t) => `<a class="so" href="${u}" ${NY}><i class="fa-brands fa-${n}" aria-hidden="true"></i>${t}</a>`;
 const PER = [['Formiddag', 0, 12], ['Ettermiddag', 12, 17], ['Kveld', 17, 24]];
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -31,13 +35,13 @@ const naar = k => { const x = un(k); return fmt(x.d, { weekday: 'short', day: 'n
 const pris = () => num(innst('Pris per time per person', 80));
 
 // ---------- Innhold ----------
-const nyhet = r => { const d = dato(r.Dato), l = lenke(r.Lenke), b = bilde(r.Bilde); return `<article>${d ? `<time datetime="${d}">${fmt(d, { day: 'numeric', month: 'long', year: 'numeric' })}</time>` : ''}<h3>${esc(r.Tittel)}</h3>${avsnitt(r.Tekst)}${l ? `<a href="${l}" ${NY}>Les mer</a>` : /^#[a-z-]+$/.test(r.Lenke) ? `<a href="${esc(r.Lenke)}">Les mer</a>` : ''}${b ? `<img src="${b}" alt="" loading="lazy">` : ''}</article>`; };
+const nyhet = maks => r => { const d = dato(r.Dato), l = lenke(r.Lenke), b = bilder(r.Bilde).slice(0, maks); return `<article>${d ? `<time datetime="${d}">${fmt(d, { day: 'numeric', month: 'long', year: 'numeric' })}</time>` : ''}<h3>${esc(r.Tittel)}</h3>${avsnitt(r.Tekst)}${l ? `<a href="${l}" ${NY}>Les mer</a>` : /^#[a-z-]+$/.test(r.Lenke) ? `<a href="${esc(r.Lenke)}">Les mer</a>` : ''}${b.length ? `<div class="bi${b.length > 1 ? ' fl' : ''}">${b.map(x => `<img src="${x}" alt="Bilde til nyheten: ${esc(r.Tittel)}" loading="lazy">`).join('')}</div>` : ''}</article>`; };
 function innhold() {
   S = Object.fromEntries(C.Innstillinger.map(r => [String(r.Navn).trim(), String(r.Verdi ?? '')]));
   document.querySelectorAll('[data-s]').forEach(e => { e.textContent = innst(e.dataset.s); e.hidden = !e.textContent; });
   const ny = [...C['Siste nytt']].sort((a, b) => dato(b.Dato).localeCompare(dato(a.Dato)));
-  $('l-ny').innerHTML = ny.map(nyhet).join('') || '<p>Ingen nyheter ennå.</p>'; $('h-ny').innerHTML = ny.slice(0, 2).map(nyhet).join('');
-  document.querySelectorAll('article img').forEach(i => i.onerror = () => i.remove());
+  $('l-ny').innerHTML = ny.map(nyhet(8)).join('') || '<p>Ingen nyheter ennå.</p>'; $('h-ny').innerHTML = ny.slice(0, 2).map(nyhet(1)).join('');
+  document.querySelectorAll('article img').forEach(i => i.onerror = () => bildefeil(i));
   const g = new Map(); C.Kurs.forEach(r => g.set(r.Gruppe, [...(g.get(r.Gruppe) || []), r]));
   $('l-ku').innerHTML = [...g].map(([n, l]) => `<div><h2>${esc(n)}</h2><ul class="crs">${l.map(r => `<li><h3>${esc(r.Kurs)}</h3>${avsnitt(r.Beskrivelse)}</li>`).join('')}</ul></div>`).join('');
   const nk = C['Neste kurs'].filter(r => !dato(r['Siste dag']) || dato(r['Siste dag']) >= iso(new Date()));
@@ -102,8 +106,8 @@ function kurv() {
 }
 
 // ---------- Redigering ----------
-const HINT = { 'Siste nytt': 'Nyeste dato vises øverst. De to nyeste vises også på forsiden.', 'Neste kurs': 'Kurs som er åpne for påmelding. Skriv én kursdag per linje. Kurset forsvinner fra siden dagen etter «Siste dag». Husk å sperre hallen under Kalender.', Kurs: 'Fast oversikt over alle kurs. Kurs med samme gruppe vises samlet.', Kalender: 'Sperrer hallen for booking, for eksempel til kurs. «Antall uker» gjentar samme ukedag og tid.', Priser: 'Vises på prislisten. Prisen som brukes i bookingen, endres under Innstillinger.', Regler: 'Vises nummerert i den rekkefølgen de står.', 'Om oss': 'Telefonnumrene vises også under Kontakt oss.', Innstillinger: 'Endre bare kolonnen «Verdi».' };
-const LANG = ['Tekst', 'Beskrivelse', 'Forklaring', 'Verdi', 'Kursdager'];
+const HINT = { 'Siste nytt': 'Nyeste dato vises øverst. De to nyeste vises også på forsiden. Bilde: lim inn lenken fra Google Disk, én per linje.', 'Neste kurs': 'Kurs som er åpne for påmelding. Skriv én kursdag per linje. Kurset forsvinner fra siden dagen etter «Siste dag». Husk å sperre hallen under Kalender.', Kurs: 'Fast oversikt over alle kurs. Kurs med samme gruppe vises samlet.', Kalender: 'Sperrer hallen for booking, for eksempel til kurs. «Antall uker» gjentar samme ukedag og tid.', Priser: 'Vises på prislisten. Prisen som brukes i bookingen, endres under Innstillinger.', Regler: 'Vises nummerert i den rekkefølgen de står.', 'Om oss': 'Telefonnumrene vises også under Kontakt oss.', Innstillinger: 'Endre bare kolonnen «Verdi».' };
+const LANG = ['Tekst', 'Beskrivelse', 'Forklaring', 'Verdi', 'Kursdager', 'Bilde'];
 function rediger() {
   if (!admin) return; st.draft ||= structuredClone(C); const t = st.tab, inn = t == 'Innstillinger';
   $('tabs').innerHTML = Object.keys(KOL).map(k => `<button data-tab="${k}" aria-pressed="${k == t}">${k}</button>`).join(''); $('hint').textContent = HINT[t]; $('add').hidden = inn;
