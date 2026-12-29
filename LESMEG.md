@@ -9,7 +9,8 @@ Siden er ren HTML og JavaScript. Innhold, kalender og bookinger ligger i et Goog
 | Fane | Hva den styrer |
 | --- | --- |
 | Siste nytt | Nyheter. Nyeste dato øverst, de to nyeste på forsiden |
-| Kurs | Kurslisten, med start, pris og status |
+| Neste kurs | Kurs som er åpne for påmelding, med datoer, pris og telefon. Forsvinner fra siden dagen etter «Siste dag» |
+| Kurs | Fast oversikt over alle kurs med beskrivelse |
 | Kalender | Tider hallen er sperret, for eksempel til kurs. «Antall uker» gjentar ukentlig |
 | Priser | Prislisten |
 | Regler | Reglene for hallen |
@@ -45,10 +46,8 @@ Regnearket inneholder navn og telefonnumre. Ikke del det med andre enn dem som d
 - Fjern linjen med `noindex` i `index.html`, så siden vises i Google
 - Personvernerklæring
 - Riktig organisasjonsnummer under Innstillinger (eksempelnummer nå)
-- Riktige åpningstider og avbestillingsfrist
 - Flytter dere, endre `STED` og adressen for kartet i `app.js` (det viser Rindalslina 2046)
-- Fjern eksempelnyheten og eksemplene i fanen Kalender, og tøm «Merknad i kalenderen»
 
 ## Når koden endres
 
-Øk tallet i `?v=3` nederst i `index.html` når en .js-fil endres. Da får alle den nye versjonen med en gang. Gjelder ikke endringer i regnearket.
+Øk tallet etter `?v=` nederst i `index.html` når en .js-fil endres. Da får alle den nye versjonen med en gang. Gjelder ikke endringer i regnearket.

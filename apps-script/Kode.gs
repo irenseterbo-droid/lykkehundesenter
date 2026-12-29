@@ -2,7 +2,7 @@
  * Lykke Hundesenter – kobler nettsiden til regnearket.
  * Limes inn i regnearket under Utvidelser > Apps Script. Se LESMEG.md.
  */
-const FANER = ['Siste nytt', 'Kurs', 'Kalender', 'Priser', 'Regler', 'Om oss', 'Innstillinger'];
+const FANER = ['Siste nytt', 'Neste kurs', 'Kurs', 'Kalender', 'Priser', 'Regler', 'Om oss', 'Innstillinger'];
 const BOOK = 'Bookinger';
 const MAKS_TIMER = 6;
 
