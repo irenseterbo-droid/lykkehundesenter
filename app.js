@@ -67,8 +67,9 @@ const aapne = () => { const sett = {}; return C['Neste kurs'].filter(r => String
   const navn = r.Kurs.trim(); let slug = navn.toLowerCase().replace(/[æå]/g, 'a').replace(/ø/g, 'o').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'kurs'; sett[slug] = (sett[slug] || 0) + 1; if (sett[slug] > 1) slug += '-' + sett[slug];
   return { r, navn, slug, dager: String(r.Kursdager || '').split('\n').map(x => x.trim()).filter(Boolean), pris: /^[\d\s]+$/.test(r.Pris || '') && r.Pris.trim() ? kr(num(r.Pris)) : r.Pris || '' };
 }); };
-// Lang tekst: tom linje gir nytt avsnitt, # foran gir overskrift, - foran gir punktliste
-const langtekst = t => String(t || '').split('\n').map(x => x.trim()).reduce((o, x) => { const l = o[o.length - 1], m = x.match(/^(#+|[-•*])\s*(.+)/), k = !x ? '' : !m ? 'p' : m[1][0] == '#' ? 'h' : 'l', v = m ? m[2] : x; if (k && l && l.k == k && k != 'h') l.v.push(v); else o.push({ k, v: [v] }); return o; }, []).map(({ k, v }) => k == 'p' ? '<p>' + v.map(esc).join('<br>') + '</p>' : k == 'h' ? '<h2>' + esc(v[0]) + '</h2>' : k == 'l' ? '<ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '').join('');
+// Lang tekst: tom linje gir nytt avsnitt, # foran gir overskrift, - foran gir punktliste, **ord** gir uthevet
+const uth = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const langtekst = t => String(t || '').split('\n').map(x => x.trim()).reduce((o, x) => { const l = o[o.length - 1], m = x.match(/^(#+|[-•*·](?=\s))\s*(.+)/), k = !x ? '' : !m ? 'p' : m[1][0] == '#' ? 'h' : 'l', v = m ? m[2] : x; if (k && l && l.k == k && k != 'h') l.v.push(v); else o.push({ k, v: [v] }); return o; }, []).map(({ k, v }) => k == 'p' ? '<p>' + v.map(uth).join('<br>') + '</p>' : k == 'h' ? '<h2>' + esc(v[0]) + '</h2>' : k == 'l' ? '<ul>' + v.map(x => '<li>' + uth(x) + '</li>').join('') + '</ul>' : '').join('');
 let vistKurs = null, meldt = {};
 const kursnokkel = k => k.navn + '|' + (k.dager[0] || '');
 function kursside() {
