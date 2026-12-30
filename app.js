@@ -44,8 +44,9 @@ function innhold() {
   $('l-ny').innerHTML = ny.map(nyhet(8)).join('') || '<p>Ingen nyheter ennå.</p>'; $('h-ny').innerHTML = ny.slice(0, 2).map(nyhet(1)).join('');
   const g = new Map(); C.Kurs.forEach(r => g.set(r.Gruppe, [...(g.get(r.Gruppe) || []), r]));
   $('l-ku').innerHTML = [...g].map(([n, l]) => `<div><h2>${esc(n)}</h2><ul class="crs">${l.map(r => `<li><h3>${esc(r.Kurs)}</h3>${avsnitt(r.Beskrivelse)}${kursbilde(r)}</li>`).join('')}</ul></div>`).join('');
-  const nk = C['Neste kurs'].filter(r => !dato(r['Siste dag']) || dato(r['Siste dag']) >= iso(new Date()));
-  $('l-nk').innerHTML = nk.map(r => { const t = String(r['Påmelding'] || ''), nr = /^[+\d\s]{8,}$/.test(t); return `<div class="nk"><div><h2>${esc(r.Kurs)}</h2><ul>${String(r.Kursdager || '').split('\n').filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join('')}</ul></div><div>${r.Pris ? `<strong>${esc(/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris)}</strong>` : ''}${r.Betaling ? `<p>${esc(r.Betaling)}</p>` : ''}${r.Plasser ? `<p>${esc(r.Plasser)}</p>` : ''}${t ? (nr ? `<a class="b" href="tel:${esc(t.replace(/\s/g, ''))}">Meld deg på: ${esc(t)}</a>` : `<p>Påmelding: ${esc(t)}</p>`) : ''}</div>${kursbilde(r)}</div>`; }).join('');
+  const nk = aapne(), sl = new Map(nk.map(k => [k.navn.toLowerCase(), k.slug]));
+  $('l-nk').innerHTML = nk.map(k => `<a class="nk" href="#kurs-${k.slug}">${kursbilde(k.r)}<h3>${esc(k.navn)}</h3><p>${k.dager.length > 1 ? 'Starter ' + esc(smaa(k.dager[0])) : esc(k.dager[0] || 'Dato kommer')}</p><p>${[k.dager.length > 1 && k.dager.length + ' kursdager', k.pris].filter(Boolean).map(esc).join(' · ')}</p><span class="b">Les mer og meld deg på</span></a>`).join('');
+  document.querySelectorAll('#l-ku h3').forEach(h => { const g = sl.get(h.textContent.trim().toLowerCase()); if (g) h.insertAdjacentHTML('afterend', `<a href="#kurs-${g}">Åpent for påmelding</a>`); });
   $('nkh').hidden = !nk.length;
   $('l-re').innerHTML = C.Regler.map(r => `<li><h3>${esc(r.Regel)}</h3><div>${avsnitt(r.Forklaring)}</div></li>`).join('');
   $('l-pr').innerHTML = C.Priser.map(r => `<li><div><h3>${esc(r.Tjeneste)}</h3><span class="small">${esc(r.Merknad)}</span></div><div>${r.Pris ? `<strong>${esc(/^[\d\s]+$/.test(r.Pris) ? kr(num(r.Pris)) : r.Pris)}</strong>` : ''}<span class="small">${esc(r.Enhet)}</span></div></li>`).join('');
@@ -59,6 +60,37 @@ function innhold() {
   document.querySelectorAll('.kart').forEach(e => e.hidden = !/Rindalslina 2046/i.test(ad));
   document.querySelectorAll('.finn').forEach(e => e.innerHTML = ad ? `<p>${esc(ad)}</p><p class="act"><a class="b go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" ${NY}>Få veibeskrivelse</a><a class="b" href="https://www.google.com/maps/search/?api=1&query=${q}" ${NY}>Åpne i Google Maps</a></p>` : '');
 }
+
+// ---------- Kurs med påmelding ----------
+const smaa = t => t.charAt(0).toLowerCase() + t.slice(1);
+const aapne = () => { const sett = {}; return C['Neste kurs'].filter(r => String(r.Kurs || '').trim() && (!dato(r['Siste dag']) || dato(r['Siste dag']) >= iso(new Date()))).map(r => {
+  const navn = r.Kurs.trim(); let slug = navn.toLowerCase().replace(/[æå]/g, 'a').replace(/ø/g, 'o').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'kurs'; sett[slug] = (sett[slug] || 0) + 1; if (sett[slug] > 1) slug += '-' + sett[slug];
+  return { r, navn, slug, dager: String(r.Kursdager || '').split('\n').map(x => x.trim()).filter(Boolean), pris: /^[\d\s]+$/.test(r.Pris || '') && r.Pris.trim() ? kr(num(r.Pris)) : r.Pris || '' };
+}); };
+// Lang tekst: tom linje gir nytt avsnitt, # foran gir overskrift, - foran gir punktliste
+const langtekst = t => String(t || '').split('\n').map(x => x.trim()).reduce((o, x) => { const l = o[o.length - 1], m = x.match(/^(#+|[-•*])\s*(.+)/), k = !x ? '' : !m ? 'p' : m[1][0] == '#' ? 'h' : 'l', v = m ? m[2] : x; if (k && l && l.k == k && k != 'h') l.v.push(v); else o.push({ k, v: [v] }); return o; }, []).map(({ k, v }) => k == 'p' ? '<p>' + v.map(esc).join('<br>') + '</p>' : k == 'h' ? '<h2>' + esc(v[0]) + '</h2>' : k == 'l' ? '<ul>' + v.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '').join('');
+let vistKurs = null, meldt = {};
+const kursnokkel = k => k.navn + '|' + (k.dager[0] || '');
+function kursside() {
+  const k = aapne().find(x => 'kurs-' + x.slug == location.hash.slice(1)); if (!k) return;
+  if (vistKurs != k.slug) { $('kmsg').textContent = ''; $('kf').hidden = false; } vistKurs = k.slug;
+  const kort = C.Kurs.find(r => r.Kurs.trim().toLowerCase() == k.navn.toLowerCase())?.Beskrivelse, tlf = k.r['Påmelding'] || '', nr = /^[+\d\s]{8,}$/.test(tlf), maks = num((String(k.r.Plasser).match(/\d+/) || [])[0]), igjen = maks ? maks - (meldt[kursnokkel(k)] || 0) : 1;
+  $('k-navn').textContent = k.navn;
+  $('k-tekst').innerHTML = kursbilde(k.r) + (k.r.Kursbeskrivelse ? langtekst(k.r.Kursbeskrivelse) : avsnitt(kort) + '<p class="small">Fullstendig kursbeskrivelse kommer.</p>');
+  $('k-fakta').innerHTML = `<div><dt>Kursdager</dt><dd>${k.dager.map(esc).join('<br>') || 'Kommer'}</dd></div><div><dt>Pris</dt><dd>${esc(k.pris || 'Kommer')}</dd></div>` + (k.r.Betaling ? `<div><dt>Betaling</dt><dd>${esc(k.r.Betaling)}</dd></div>` : '') + (k.r.Plasser ? `<div><dt>Plasser</dt><dd>${esc(k.r.Plasser)}${API ? igjen > 0 ? '<br>' + igjen + ' ledige' : '<br>Fullt, men du kan stå på venteliste' : ''}</dd></div>` : '');
+  $('k-send').textContent = igjen > 0 ? 'Meld på' : 'Sett meg på venteliste';
+  $('k-tlf').innerHTML = tlf ? (nr ? `Du kan også ringe <a href="tel:${esc(tlf.replace(/\s/g, ''))}">${esc(tlf)}</a> for å melde deg på.` : 'Påmelding også her: ' + esc(tlf)) : '';
+}
+$('k-ned').onclick = () => { $('k-meld').scrollIntoView({ behavior: 'smooth' }); $('k_n').focus({ preventScroll: true }); };
+$('kf').onsubmit = async e => {
+  e.preventDefault(); const k = aapne().find(x => x.slug == vistKurs); if (!k || !store) return; $('k-send').disabled = true; $('kmsg').textContent = 'Sender …';
+  try {
+    const s = await store.meldpaa({ kurs: k.navn, start: k.dager[0] || '', name: $('k_n').value.trim(), phone: $('k_t').value.trim(), email: $('k_e').value.trim(), dog: $('k_h').value.trim(), text: $('k_m').value.trim() });
+    if (s.demo) $('kmsg').textContent = 'Dette er en prøveversjon, så påmeldingen ble ikke sendt. Ring ' + (k.r['Påmelding'] || 'oss') + ' for å melde deg på.';
+    else { $('kf').reset(); $('kf').hidden = true; if (!s.venteliste) meldt[kursnokkel(k)] = (meldt[kursnokkel(k)] || 0) + 1; $('kmsg').textContent = s.venteliste ? 'Kurset er fullt. Du står nå på venteliste, og vi tar kontakt hvis det blir en ledig plass.' : 'Takk! Du er påmeldt ' + k.navn + '.'; }
+  } catch (x) { $('kmsg').textContent = x.vis ? x.message : 'Påmeldingen gikk ikke gjennom. Prøv igjen, eller ring ' + (k.r['Påmelding'] || 'oss') + '.'; }
+  $('k-send').disabled = false;
+};
 
 // ---------- Kart ----------
 const STED = [63.102363, 9.411738], FASTE = [['oversikt', 0, 1025710, 9112195, 1069710, 9138595], ['middels', 13, 1042310, 9122155, 1053110, 9128635], ['naer', 15, 1046410, 9124615, 1049010, 9126175]];
@@ -106,8 +138,8 @@ function kurv() {
 }
 
 // ---------- Redigering ----------
-const HINT = { 'Siste nytt': 'Nyeste dato vises øverst. De to nyeste vises også på forsiden. Bilde: lim inn lenken fra Google Disk, én per linje.', 'Neste kurs': 'Kurs som er åpne for påmelding. Skriv én kursdag per linje. Kurset forsvinner fra siden dagen etter «Siste dag». Husk å sperre hallen under Kalender.', Kurs: 'Fast oversikt over alle kurs. Kurs med samme gruppe vises samlet.', Kalender: 'Sperrer hallen for booking, for eksempel til kurs. «Antall uker» gjentar samme ukedag og tid.', Priser: 'Vises på prislisten. Prisen som brukes i bookingen, endres under Innstillinger.', Regler: 'Vises nummerert i den rekkefølgen de står.', 'Om oss': 'Telefonnumrene vises også under Kontakt oss.', Innstillinger: 'Endre bare kolonnen «Verdi».' };
-const LANG = ['Tekst', 'Beskrivelse', 'Forklaring', 'Verdi', 'Kursdager', 'Bilde'];
+const HINT = { 'Siste nytt': 'Nyeste dato vises øverst. De to nyeste vises også på forsiden. Bilde: lim inn lenken fra Google Disk, én per linje.', 'Neste kurs': 'Kurs som er åpne for påmelding. Skriv én kursdag per linje. I kursbeskrivelsen gir # foran en linje overskrift, og - foran gir punktliste. Kurset forsvinner fra siden dagen etter «Siste dag». Husk å sperre hallen under Kalender.', Kurs: 'Fast oversikt over alle kurs. Kurs med samme gruppe vises samlet.', Kalender: 'Sperrer hallen for booking, for eksempel til kurs. «Antall uker» gjentar samme ukedag og tid.', Priser: 'Vises på prislisten. Prisen som brukes i bookingen, endres under Innstillinger.', Regler: 'Vises nummerert i den rekkefølgen de står.', 'Om oss': 'Telefonnumrene vises også under Kontakt oss.', Innstillinger: 'Endre bare kolonnen «Verdi».' };
+const LANG = ['Tekst', 'Beskrivelse', 'Forklaring', 'Verdi', 'Kursdager', 'Kursbeskrivelse', 'Bilde'];
 function rediger() {
   if (!admin) return; st.draft ||= structuredClone(C); const t = st.tab, inn = t == 'Innstillinger';
   $('tabs').innerHTML = Object.keys(KOL).map(k => `<button data-tab="${k}" aria-pressed="${k == t}">${k}</button>`).join(''); $('hint').textContent = HINT[t]; $('add').hidden = inn;
@@ -132,12 +164,13 @@ const kall = async b => { const r = await fetch(API, { method: 'POST', body: JSO
 function regneark() {
   mine = get('lykke-mine') || [];
   const hent = async m => { const r = await fetch(API + '?m=' + m); const j = await r.json(); if (j.feil) throw 0; return j; };
-  return { kan: true, async maaned(m) { const j = await hent(m); if (m != month) return; setInnhold(j.innhold); put('lykke-innhold', C); booked = new Set(j.opptatt); alt(); },
+  return { kan: true, async maaned(m) { const j = await hent(m); if (m != month) return; setInnhold(j.innhold); put('lykke-innhold', C); booked = new Set(j.opptatt); meldt = j.meldt || {}; alt(); },
+    async meldpaa(o) { return kall({ handling: 'meldpaa', ...o }); },
     async book(o) { const j = await kall({ handling: 'book', ...o }); if (j.opptatt?.length) return j.opptatt; o.ref = j.ref; o.slots.forEach(k => booked.add(k)); mine.push(o); put('lykke-mine', mine); return []; },
     async avbestill(o) { await kall({ handling: 'avbestill', ref: o.ref }); o.slots.forEach(k => booked.delete(k)); mine = mine.filter(x => x.ref != o.ref); put('lykke-mine', mine); } };
 }
 function minne() {
-  return { kan: true, async maaned() {}, async book(o) { o.ref = 'r' + Date.now(); o.slots.forEach(k => booked.add(k)); mine.push(o); orders = mine; return []; }, async avbestill(o) { o.slots.forEach(k => booked.delete(k)); orders = mine = mine.filter(x => x != o); }, async lagre() {} };
+  return { kan: true, async maaned() {}, async meldpaa() { return { demo: 1 }; }, async book(o) { o.ref = 'r' + Date.now(); o.slots.forEach(k => booked.add(k)); mine.push(o); orders = mine; return []; }, async avbestill(o) { o.slots.forEach(k => booked.delete(k)); orders = mine = mine.filter(x => x != o); }, async lagre() {} };
 }
 function claudeDb(db, uid, kan) {
   const tab = Math.random().toString(36).slice(2), free = async (k, ref) => { const r = db.doc('slots/' + k), s = await r.get(); if (s.exists && s.data().ref == ref) await r.delete(); }; let off;
@@ -145,7 +178,7 @@ function claudeDb(db, uid, kan) {
   const lost = () => note('Siden har mistet kontakten med lagringen. Last den på nytt.');
   db.doc('content/main').onSnapshot(s => { if (s.exists) { setInnhold(s.data()); alt(); if (!st.dirty) { st.draft = null; if (side() == 'rediger') rediger(); } } }, lost);
   db.doc('orders/' + uid).onSnapshot(s => { mine = flat(s.data()?.items, uid); kurv(); }, () => {});
-  if (admin) db.collection('orders').onSnapshot(s => { orders = s.docs.flatMap(d => flat(d.data()?.items, d.id)); kurv(); }, () => {});
+  if (admin) db.collection('orders').onSnapshot(s => { orders = s.docs.flatMap(d => flat(d.data()?.items, d.id)); const p = s.docs.flatMap(d => Object.values(d.data()?.signups || {})); $('pam').innerHTML = p.map(o => `<li><span><b>${esc(o.kurs)}</b><br>${esc([o.name, o.phone, o.email, o.dog, o.text].filter(Boolean).join(', '))}</span></li>`).join('') || '<li class="small">Ingen påmeldinger ennå.</li>'; kurv(); }, () => {});
   return { kan,
     async maaned(m) { off?.(); off = db.collection('slots').where('date', '>=', m + '-01').where('date', '<=', m + '-31').onSnapshot(s => { booked = new Set(s.docs.filter(d => d.data()?.ref).map(d => d.id)); if (!busy) st.cart = st.cart.filter(k => !booked.has(k)); kalender(); }, lost); },
     async book(o) {
@@ -157,6 +190,7 @@ function claudeDb(db, uid, kan) {
       } catch (e) { for (const k of got) await free(k, ref).catch(() => {}); throw e; }
     },
     async avbestill(o) { for (const k of o.slots) await free(k, o.ref); await db.doc('orders/' + o.uid).update({ items: { [o.ref]: { status: 'avbestilt' } } }); },
+    async meldpaa(o) { const d = db.doc('orders/' + uid), v = { signups: { [Date.now().toString(36) + tab.slice(0, 4)]: { ...o, created: new Date().toISOString() } } }; (await d.get()).exists ? await d.update(v) : await d.set(v); return {}; },
     async lagre(c) { await db.doc('content/main').set(structuredClone(c)); } };
 }
 
@@ -174,9 +208,9 @@ setTimeout(logre, 1200);
 // ---------- Hendelser ----------
 const note = t => { $('note').firstElementChild.textContent = t; $('note').hidden = !t; };
 const hentMnd = () => { const m = st.date.slice(0, 7); if (!store || m == month) return; month = m; booked = new Set(store.behold ? booked : []); store.maaned(m).catch(() => { month = ''; note('Får ikke hentet kalenderen akkurat nå. Ledige timer kan være feil.'); }); };
-const alt = () => { innhold(); st.cart = st.cart.filter(k => !forbi(un(k).d, un(k).h) && (busy || !tatt(un(k).d, un(k).h))); kalender(); };
-const side = () => { const h = location.hash.slice(1) || 'hjem'; return $('p-' + h) && (h != 'rediger' || admin) ? h : 'hjem'; };
-function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); kart(s); kurv(); if (topp) scrollTo(0, 0); }
+const alt = () => { innhold(); st.cart = st.cart.filter(k => !forbi(un(k).d, un(k).h) && (busy || !tatt(un(k).d, un(k).h))); kalender(); if (side() == 'kursinfo') kursside(); };
+const side = () => { const h = location.hash.slice(1) || 'hjem'; if (h.startsWith('kurs-')) return aapne().some(k => 'kurs-' + k.slug == h) ? 'kursinfo' : 'kurs'; return $('p-' + h) && (h != 'rediger' || admin) ? h : 'hjem'; };
+function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + (s == 'kursinfo' ? 'kurs' : s) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); if (s == 'kursinfo') kursside(); kart(s); kurv(); if (topp) scrollTo(0, 0); }
 addEventListener('hashchange', () => vis(1));
 addEventListener('error', e => { if (e.target.matches?.('.bi img')) bildefeil(e.target); }, true);
 $('mb').onclick = () => $('mb').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
@@ -215,8 +249,8 @@ async function koble() {
   else { store = minne(); store.behold = true; admin = !window.claude?.use; note('Demo: bestillinger og endringer lagres ikke her.'); }
   $('edl').hidden = !admin; hentMnd(); alt(); vis();
 }
-const FELT = ['nm', 'tl', 'ep', 'pers'];
-const start = d => { st.cart = get('lykke-kurv') || []; if (d?.st) { st = d.st; FELT.forEach(i => $(i).value = d.f[i]); } koble(); };
+const FELT = ['nm', 'tl', 'ep', 'pers', 'k_n', 'k_t', 'k_e', 'k_h', 'k_m'];
+const start = d => { st.cart = get('lykke-kurv') || []; if (d?.st) { st = d.st; FELT.forEach(i => $(i).value = d.f[i] ?? $(i).value); } koble(); };
 window.claude?.hot?.snapshot?.(() => ({ st, f: Object.fromEntries(FELT.map(i => [i, $(i).value])) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 }

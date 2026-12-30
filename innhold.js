@@ -2,7 +2,7 @@
 // Når regnearket er koblet til, er det regnearket som gjelder.
 window.LYKKE_KOLONNER = {
   'Siste nytt': ['Dato', 'Tittel', 'Tekst', 'Lenke', 'Bilde'],
-  'Neste kurs': ['Kurs', 'Kursdager', 'Pris', 'Plasser', 'Påmelding', 'Betaling', 'Siste dag', 'Bilde'],
+  'Neste kurs': ['Kurs', 'Kursdager', 'Kursbeskrivelse', 'Pris', 'Plasser', 'Påmelding', 'Betaling', 'Siste dag', 'Bilde'],
   'Kurs': ['Gruppe', 'Kurs', 'Beskrivelse', 'Bilde'],
   'Kalender': ['Dato', 'Fra', 'Til', 'Tekst', 'Antall uker'],
   'Priser': ['Tjeneste', 'Pris', 'Enhet', 'Merknad'],
@@ -14,11 +14,13 @@ window.LYKKE_INNHOLD = (() => {
   const rader = (fane, liste) => liste.map(r => Object.fromEntries(window.LYKKE_KOLONNER[fane].map((k, i) => [k, r[i] ?? ''])));
   const alt = {
     'Siste nytt': [
-      ['2026-12-29', 'Kurs i januar: valpekurs og hverdagslydighet', 'Nå kan du melde deg på årets første kurs. Vi starter mandag 18. januar og har plass til 6 deltakere. Ring 951 51 103 for å melde deg på.', '#kurs', ''],
+      ['2026-12-30', 'Nye kurs: valpekurs, helgekurs i søk og unghundkurs', 'Vi starter med valpekurs 18. januar. Deretter følger helgekurs i søk med hund 29.–30. januar og unghundkurs fra 2. februar.', '#kurs', ''],
       ['2026-12-28', 'Velkommen til Lykke Hundesenter', 'Her finner du kursene våre, regler for treningshallen, priser og ledige timer.', '', '']
     ],
     'Neste kurs': [
-      ['Valpekurs og hverdagslydighetskurs', 'Mandag 18. januar kl. 18.00–19.30\nTorsdag 21. januar kl. 18.00–19.30\nMandag 25. januar kl. 18.00–19.30\nTorsdag 28. januar kl. 18.00–19.30', '1200', 'Maks 6 deltakere', '951 51 103', 'Vipps 144272', '2027-01-28']
+      ['Valpekurs', 'Mandag 18. januar kl. 18.00–19.30\nTorsdag 21. januar kl. 18.00–19.30\nMandag 25. januar kl. 18.00–19.30\nTorsdag 28. januar kl. 18.00–19.30', '', '1200', 'Maks 6 deltakere', '951 51 103', 'Vipps 144272', '2027-01-28'],
+      ['Helgekurs i søk med hund (Kong Søk)', '29. januar kl. 10.00–16.00\n30. januar kl. 10.00–16.00', '', '', '', '951 51 103', '', '2027-01-30'],
+      ['Unghundkurs', 'Tirsdag 2. februar kl. 18.00–19.00\nTirsdag 9. februar kl. 18.00–19.00\nTirsdag 16. februar kl. 18.00–19.00\nTirsdag 23. februar kl. 18.00–19.00\nTirsdag 2. mars kl. 18.00–19.00\nTirsdag 9. mars kl. 18.00–19.00', '', '', '', '951 51 103', '', '2027-03-09']
     ],
     'Kurs': [
       ['Valp og unghund', 'Valpekurs', 'Gi valpen din den aller beste starten på livet! Vi legger grunnlaget for en trygg, sosial og harmonisk familiehund gjennom lek, miljøtrening og enkle hverdagsøvelser.'],
@@ -42,8 +44,11 @@ window.LYKKE_INNHOLD = (() => {
       ['Treff', 'Hundekafé', '']
     ],
     'Kalender': [
-      ['2027-01-18', '18', '19:30', 'Kurs', '2'],
-      ['2027-01-21', '18', '19:30', 'Kurs', '2']
+      ['2027-01-18', '18', '19:30', 'Valpekurs', '2'],
+      ['2027-01-21', '18', '19:30', 'Valpekurs', '2'],
+      ['2027-01-29', '10', '16', 'Helgekurs i søk', '1'],
+      ['2027-01-30', '10', '16', 'Helgekurs i søk', '1'],
+      ['2027-02-02', '18', '19', 'Unghundkurs', '6']
     ],
     'Priser': [
       ['Leie av treningsrom', '80', 'per time per person', 'Bookes her på siden.'],

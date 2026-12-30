@@ -5,6 +5,8 @@
 const FANER = ['Siste nytt', 'Neste kurs', 'Kurs', 'Kalender', 'Priser', 'Regler', 'Om oss', 'Innstillinger'];
 const BOOK = 'Bookinger';
 const MAKS_TIMER = 6;
+const PAAMELD = 'Påmeldinger';
+const PAAMELD_KOL = ['Ref', 'Status', 'Kurs', 'Første kursdag', 'Navn', 'Mobil', 'E-post', 'Hund', 'Melding', 'Opprettet'];
 
 function doGet(e) {
   try {
@@ -12,7 +14,7 @@ function doGet(e) {
     const innhold = {};
     FANER.forEach(f => innhold[f] = les_(f));
     const opptatt = bookinger_().filter(b => b.dato.indexOf(m) === 0).map(b => nokkel_(b.dato, b.fra));
-    return svar_({ innhold: innhold, opptatt: opptatt });
+    return svar_({ innhold: innhold, opptatt: opptatt, meldt: meldt_() });
   } catch (x) { console.error(x); return svar_({ feil: 'Klarte ikke å lese regnearket.' }); }
 }
 
@@ -23,6 +25,7 @@ function doPost(e) {
     laas.waitLock(15000); // hindrer at to får samme time
     if (d.handling === 'book') return svar_(book_(d));
     if (d.handling === 'avbestill') return svar_(avbestill_(d));
+    if (d.handling === 'meldpaa') return svar_(meldpaa_(d));
     return svar_({ feil: 'Ukjent handling.' });
   } catch (x) { console.error(x); return svar_({ feil: 'Noe gikk galt. Prøv igjen, eller ta kontakt med oss.' }); }
   finally { try { laas.releaseLock(); } catch (x) {} }
@@ -66,6 +69,33 @@ function avbestill_(d) {
   treff.forEach(b => ark.getRange(b.rad, kol).setValue('Avbestilt'));
   epost_(inn['E-post'], 'Avbestilling av treningshallen', treff.map(b => b.navn + ': ' + b.dato + ' kl. ' + b.fra).join('\n'));
   return { ok: true };
+}
+
+// ---------- Påmelding til kurs ----------
+function paameldark_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(); let a = ss.getSheetByName(PAAMELD);
+  if (!a) { a = ss.insertSheet(PAAMELD); a.getRange(1, 1, 1, PAAMELD_KOL.length).setValues([PAAMELD_KOL]); }
+  return a;
+}
+function paameldte_() { paameldark_(); return les_(PAAMELD).filter(r => String(r['Status']).toLowerCase() === 'påmeldt'); }
+function meldt_() { const o = {}; paameldte_().forEach(r => { const k = r['Kurs'] + '|' + r['Første kursdag']; o[k] = (o[k] || 0) + 1; }); return o; }
+function meldpaa_(d) {
+  const inn = innstillinger_(), kurs = kort_(d.kurs, 120), start = kort_(d.start, 120), navn = kort_(d.name, 80), mobil = kort_(d.phone, 16), epost = kort_(d.email, 120), hund = kort_(d.dog, 120), melding = kort_(d.text, 500);
+  if (!navn || !/^[+0-9 ]{8,16}$/.test(mobil)) return { feil: 'Fyll inn navn og et gyldig mobilnummer.' };
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(epost)) return { feil: 'E-postadressen ser ikke riktig ut.' };
+  const idag = Utilities.formatDate(new Date(), sone_(), 'yyyy-MM-dd'), dager = r => String(r['Kursdager'] || '').split('\n').map(x => x.trim()).filter(x => x);
+  const r = les_('Neste kurs').filter(x => x['Kurs'] === kurs && (dager(x)[0] || '') === start && (!dato_(x['Siste dag'] || '') || dato_(x['Siste dag']) >= idag))[0];
+  if (!r) return { feil: 'Kurset er ikke lenger åpent for påmelding. Last siden på nytt.' };
+  const alle = (paameldark_(), les_(PAAMELD)).filter(x => x['Kurs'] === kurs && x['Første kursdag'] === start && String(x['Status']).toLowerCase() !== 'avmeldt');
+  if (alle.some(x => x['E-post'].toLowerCase() === epost.toLowerCase() && x['Hund'].toLowerCase() === hund.toLowerCase())) return { feil: 'Denne hunden er allerede påmeldt kurset med samme e-post.' };
+  const maks = Number((String(r['Plasser'] || '').match(/\d+/) || [])[0]) || 0, vent = maks > 0 && alle.filter(x => String(x['Status']).toLowerCase() === 'påmeldt').length >= maks;
+  const ark = paameldark_();
+  ark.getRange(ark.getLastRow() + 1, 1, 1, PAAMELD_KOL.length).setValues([[Utilities.getUuid(), vent ? 'Venteliste' : 'Påmeldt', kurs, start, trygg_(navn), trygg_(mobil), trygg_(epost), trygg_(hund), trygg_(melding), new Date()]]);
+  SpreadsheetApp.flush();
+  epost_(inn['E-post'], (vent ? 'Venteliste: ' : 'Ny påmelding: ') + kurs, navn + ', ' + mobil + ', ' + epost + '\nHund: ' + hund + (melding ? '\nMelding: ' + melding : ''));
+  const info = kurs + '\n\n' + dager(r).join('\n') + (r['Pris'] ? '\n\nPris: ' + r['Pris'] + (/^\d+$/.test(r['Pris']) ? ' kr' : '') : '') + (r['Betaling'] ? '\nBetaling: ' + r['Betaling'] : '');
+  epost_(epost, vent ? 'Du står på venteliste hos Lykke Hundesenter' : 'Du er påmeldt hos Lykke Hundesenter', (vent ? 'Kurset er fullt, og du står på venteliste til:\n\n' : 'Takk for påmeldingen til:\n\n') + info + '\n\nMå du melde deg av, svar på denne e-posten eller ring oss.');
+  return { ok: true, venteliste: vent };
 }
 
 // ---------- Hjelpere ----------

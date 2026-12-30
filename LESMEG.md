@@ -9,13 +9,14 @@ Siden er ren HTML og JavaScript. Innhold, kalender og bookinger ligger i et Goog
 | Fane | Hva den styrer |
 | --- | --- |
 | Siste nytt | Nyheter. Nyeste dato øverst, de to nyeste på forsiden |
-| Neste kurs | Kurs som er åpne for påmelding, med datoer, pris og telefon. Forsvinner fra siden dagen etter «Siste dag» |
+| Neste kurs | Kurs som er åpne for påmelding, med datoer, pris, telefon og lang kursbeskrivelse. I kursbeskrivelsen gir `#` foran en linje overskrift, og `-` foran gir punktliste. Forsvinner fra siden dagen etter «Siste dag» |
 | Kurs | Fast oversikt over alle kurs med beskrivelse |
 | Kalender | Tider hallen er sperret, for eksempel til kurs. «Antall uker» gjentar ukentlig |
 | Priser | Prislisten |
 | Regler | Reglene for hallen |
 | Om oss | Tekst, telefon og bilde for hver person |
 | Innstillinger | Åpningstider, timepris, lenker og faste tekster |
+| Påmeldinger | Fylles ut av nettsiden. Skriv «Avmeldt» i Status for å frigjøre en plass, og «Påmeldt» for å gi plass fra ventelisten |
 | Bookinger | Fylles ut av nettsiden. Skriv «Avbestilt» i Status for å frigjøre en time |
 
 Ikke endre fanenavn eller overskriftene i rad 1.
