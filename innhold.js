@@ -82,7 +82,7 @@ window.LYKKE_INNHOLD = (() => {
       ['Regelbrudd', 'Brudd på reglene kan føre til utestengelse og/eller et gebyr på 500 kr.'],
       ['Adresse', 'Rindalslina 2046, 6658 Rindalsskogen'],
       ['Org.nummer', '938 988 021'],
-      ['E-post', ''],
+      ['E-post', 'iren.seterbo@gmail.com'],
       ['Facebook', 'https://www.facebook.com/profile.php?id=61597472890571'],
       ['Instagram', 'https://www.instagram.com/lykkehundesenter/'],
       ['Merknad i kalenderen', '']

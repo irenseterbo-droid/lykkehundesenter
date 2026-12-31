@@ -24,7 +24,8 @@ const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { r
 let C = structuredClone(window.LYKKE_INNHOLD), S = {};
 let st = { view: 'm', date: iso(new Date()), cart: [], tab: 'Siste nytt', draft: null, dirty: false };
 let booked = new Set(), mine = [], orders = [], admin = false, store = null, busy = false, month = '';
-const innst = (n, d = '') => S[n] ?? d;
+// Midlertidig: den gamle adressen vises som Irens. En annen adresse i regnearket gjelder som vanlig.
+const innst = (n, d = '') => n == 'E-post' && (S[n] ?? '').trim() == 'lykkehundesenter@gmail.com' ? 'iren.seterbo@gmail.com' : S[n] ?? d;
 const setInnhold = c => { for (const f in KOL) if (Array.isArray(c?.[f])) C[f] = c[f].filter(r => r && KOL[f].some(k => String(r[k] ?? '').trim())); };
 
 // ---------- Kalenderregler ----------
