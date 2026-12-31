@@ -94,7 +94,7 @@ article{border-top:2px solid var(--ink);padding:14px 0 26px}article time{color:v
 <section id="p-om-oss" class="page w sec" hidden><h1>Om oss</h1><p data-s="Målet vårt" style="font-size:20px;margin-bottom:32px"></p><div class="per" id="l-om"></div></section>
 <section id="p-kurs" class="page w sec" hidden><h1>Kurs og aktiviteter</h1><div id="nkh"><h2 style="margin-bottom:14px">Åpent for påmelding</h2><div id="l-nk"></div></div><p style="margin:36px 0 28px">Her er alt vi tilbyr. Nye kursdatoer legges ut fortløpende. Lurer du på om et kurs passer, <a href="#kontakt">ta kontakt</a>.</p><div class="two" id="l-ku"></div></section>
 <section id="p-kursinfo" class="page w sec" hidden><p><a href="#kurs">Alle kurs</a></p><h1 id="k-navn"></h1><button class="go" id="k-ned">Meld på her</button><div class="ki"><div id="k-tekst"></div><aside><dl class="con" id="k-fakta"></dl><h2 id="k-meld">Meld på her</h2>
-<form id="kf"><label>Navn<input id="k_n" autocomplete="name" required maxlength="80"></label><label>Mobil<input id="k_t" type="tel" autocomplete="tel" required pattern="[+0-9 ]{8,16}" title="Minst 8 sifre"></label><label>E-post<input id="k_e" type="email" autocomplete="email" required maxlength="120"></label><label>Hundens navn, rase og alder<input id="k_h" maxlength="120" required></label><label>Noe vi bør vite? (valgfritt)<textarea id="k_m" rows="2" maxlength="500"></textarea></label><button class="go" id="k-send">Meld på</button></form><p id="kmsg" role="status" style="margin-top:12px"></p><p class="small" id="k-tlf" style="margin-top:12px"></p></aside></div></section>
+<form id="kf"><label>Navn<input id="k_n" autocomplete="name" required maxlength="80"></label><label>Mobil<input id="k_t" type="tel" autocomplete="tel" required pattern="[+0-9 ]{8,16}" title="Minst 8 sifre"></label><label>E-post<input id="k_e" type="email" autocomplete="email" required maxlength="120"></label><label>Hundens navn, rase og alder<input id="k_h" maxlength="120" required></label><label>Noe vi bør vite? (valgfritt)<textarea id="k_m" rows="2" maxlength="500"></textarea></label><p class="small">Vi bruker opplysningene bare til påmeldingen din. Les om <a href="#personvern">personvern</a>.</p><button class="go" id="k-send">Meld på</button></form><p id="kmsg" role="status" style="margin-top:12px"></p><p class="small" id="k-tlf" style="margin-top:12px"></p></aside></div></section>
 <section id="p-treningshall" class="page w sec" hidden><h1>Treningshall</h1><p>Hallen leies per time, og du har den for deg selv i timen din.</p><p class="act" style="margin-bottom:36px"><a class="b go" href="#booking">Book hallen</a></p><h2>Regler</h2><ol class="rules" id="l-re"></ol><p class="warn" data-s="Regelbrudd"></p></section>
 <section id="p-priser" class="page w sec" hidden><h1>Prisliste</h1><ul class="price" id="l-pr"></ul></section>
 <section id="p-kontakt" class="page w sec" hidden><h1>Kontakt oss</h1><div class="two"><dl class="con" id="l-ko"></dl><div><h2 style="margin-bottom:14px">Finn fram</h2><div class="kart"></div><div class="finn"></div></div></div></section>
@@ -117,6 +117,25 @@ form{display:grid;gap:12px}.chk{display:flex;gap:10px;align-items:center;font-we
 #msg{font-weight:600}#msg:empty{display:none}
 #pill{position:fixed;inset:auto 16px 16px;z-index:8;min-height:50px;box-shadow:0 6px 22px #0006}@media(min-width:901px){#pill{display:none}}
 </style>
+<section id="p-personvern" class="page w sec" hidden><div style="max-width:720px"><h1>Personvernerklæring</h1>
+<p>Lykke Hundesenter AS (org.nr. 938 988 021) er ansvarlig for opplysningene du gir oss når du booker treningshallen eller melder deg på kurs.</p>
+<h2>Hva vi lagrer</h2>
+<ul><li><b>Booking av hallen:</b> navn, mobilnummer, e-post hvis du oppgir den, antall personer, tidspunkt og pris.</li><li><b>Påmelding til kurs:</b> navn, mobilnummer, e-post, opplysninger om hunden og det du eventuelt skriver i meldingsfeltet.</li></ul>
+<p>Ikke skriv helseopplysninger eller annet følsomt i meldingsfeltet.</p>
+<h2>Hvorfor vi lagrer det</h2>
+<p>Vi trenger opplysningene for å gjennomføre bookingen eller kurset du har bestilt, og for å kunne kontakte deg om det. Grunnlaget er avtalen med deg (personvernforordningen artikkel 6 nr. 1 bokstav b). Vi bruker ikke opplysningene til reklame, og vi selger dem ikke.</p>
+<h2>Hvem som har tilgang</h2>
+<p>Bare de som driver Lykke Hundesenter, og den som hjelper oss med nettsiden, har tilgang.</p>
+<p>Bookinger og påmeldinger lagres i et regneark hos Google, og bekreftelser sendes med e-post fra Google. Nettsiden leveres av Cloudflare. Disse selskapene kan behandle opplysninger utenfor EØS.</p>
+<h2>Hvor lenge vi lagrer det</h2>
+<p>Vi sletter bookinger og påmeldinger, og e-poster om dem, senest 12 måneder etter at timen eller kurset er gjennomført. Opplysninger som må være med i regnskapet, beholder vi så lenge loven krever.</p>
+<h2>Lagring i nettleseren din</h2>
+<p>Nettsiden bruker ikke informasjonskapsler til reklame eller statistikk. Den husker timene du har valgt og bookingene dine i din egen nettleser, slik at du finner dem igjen under «Mine timer». Du kan slette dette i nettleserens innstillinger.</p>
+<p>Skrifttyper, ikoner og kart hentes fra Google, Cloudflare og Kartverket. De mottar da IP-adressen din.</p>
+<h2>Dine rettigheter</h2>
+<p>Du kan be om å få se, rette eller slette opplysningene vi har om deg, og du kan be om å få dem utlevert. <span id="pv-k"></span> Vi svarer innen en måned.</p>
+<p>Mener du at vi behandler opplysningene dine feil, kan du klage til <a href="https://www.datatilsynet.no" target="_blank" rel="noopener">Datatilsynet</a>.</p>
+<p class="small">Sist oppdatert 31. desember 2026.</p></div></section>
 <section id="p-booking" class="page w sec" hidden><h1>Book treningshallen</h1><div class="bk"><div>
 <div class="bar"><button class="ar" id="prev" aria-label="Forrige">‹</button><h2 id="ttl" aria-live="polite"></h2><button class="ar" id="next" aria-label="Neste">›</button><button id="today">I dag</button><div class="seg"><button id="vd">Dag</button><button id="vm">Måned</button></div></div>
 <div id="cal"></div><p class="small" data-s="Merknad i kalenderen" style="margin-top:12px"></p></div>
@@ -126,7 +145,7 @@ form{display:grid;gap:12px}.chk{display:flex;gap:10px;align-items:center;font-we
 <label>Navn<input id="nm" autocomplete="name" required maxlength="80"></label><label>Mobil<input id="tl" type="tel" autocomplete="tel" required pattern="[+0-9 ]{8,16}" title="Minst 8 sifre"></label>
 <label>E-post (valgfritt)<input id="ep" type="email" autocomplete="email" maxlength="120"></label>
 <label class="chk"><input type="checkbox" id="rg" required><span>Jeg har lest <a href="#treningshall">reglene for hallen</a></span></label>
-<button class="go" id="book">Reserver</button><p class="small" data-s="Betaling"></p></form><p id="msg" role="status"></p>
+<p class="small">Vi bruker opplysningene bare til bestillingen din. Les om <a href="#personvern">personvern</a>.</p><button class="go" id="book">Reserver</button><p class="small" data-s="Betaling"></p></form><p id="msg" role="status"></p>
 <div id="mine" hidden style="margin-top:32px"><h2>Mine timer</h2><ul class="li" id="my"></ul></div></aside></div></section>
 
 <style>
@@ -143,6 +162,6 @@ form{display:grid;gap:12px}.chk{display:flex;gap:10px;align-items:center;font-we
 </main>
 <button class="go" id="pill" hidden></button>
 
-<style>footer{background:#12301f;color:#f5efe4;padding-block:28px}footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer a{color:#fff}footer .fn{margin-right:auto}footer b{font:700 20px "Source Serif 4",serif}</style>
-<footer><div class="w"><div class="fn"><b>Lykke Hundesenter AS</b><div id="org"></div></div><span id="ft" style="display:contents"></span></div></footer>
-<script src="leaflet/leaflet.js"></script><script src="config.js?v=13"></script><script src="innhold.js?v=13"></script><script src="app.js?v=12"></script></body></html>
+<style>#p-personvern h1{margin-bottom:16px}#p-personvern h2{font-size:22px;margin:30px 0 8px}footer{background:#12301f;color:#f5efe4;padding-block:28px}footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer a{color:#fff}footer .fn{margin-right:auto}footer b{font:700 20px "Source Serif 4",serif}</style>
+<footer><div class="w"><div class="fn"><b>Lykke Hundesenter AS</b><div id="org"></div><a href="#personvern">Personvern</a></div><span id="ft" style="display:contents"></span></div></footer>
+<script src="leaflet/leaflet.js"></script><script src="config.js?v=13"></script><script src="innhold.js?v=13"></script><script src="app.js?v=13"></script></body></html>
