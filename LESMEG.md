@@ -23,6 +23,8 @@ Ikke endre fanenavn eller overskriftene i rad 1.
 
 Bilde i en nyhet eller på et kurs: legg bildet i en mappe på Google Disk som er delt med «Alle med lenken», og lim lenken til bildet inn i kolonnen Bilde. Nyheter kan ha flere bilder, med én lenke per linje. Kurs viser ett.
 
+Enklere på PC: legg inn `apps-script/Bilder.gs` som en egen fil i Apps Script. Da får regnearket menyen **Nettside > Legg til bilde**.
+
 ## Koble til regnearket (gjøres én gang)
 
 1. Last opp `Lykke Hundesenter innhold.xlsx` til Google Disk. Åpne filen og velg **Fil > Lagre som Google Regneark**.
