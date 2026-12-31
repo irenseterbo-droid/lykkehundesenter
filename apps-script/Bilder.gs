@@ -1,10 +1,9 @@
 /**
  * Lykke Hundesenter – knapp for bilder i regnearket.
- * Legges i en egen fil ved siden av Kode.gs, under Utvidelser > Apps Script.
- * Gir menyen «Nettside > Legg til bilde». Kode.gs og nettsidens adresse endres ikke.
+ * Gir menyen «Nettside» i regnearket, med «Legg til bilde» og «Lag ny innloggingskode».
  */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Nettside').addItem('Legg til bilde', 'visBildevindu').addToUi();
+  SpreadsheetApp.getUi().createMenu('Nettside').addItem('Legg til bilde', 'visBildevindu').addSeparator().addItem('Lag ny innloggingskode', 'lagKode').addToUi();
 }
 
 function visBildevindu() {
@@ -21,21 +20,25 @@ function lagreBilde(d) {
   const ark = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(String(d.ark)), hode = ark ? bildeHode_(ark) : [], kol = hode.indexOf('Bilde') + 1, rad = Number(d.rad);
   if (!kol || !(rad > 1)) throw new Error('Fant ikke raden.');
   if (bildeTittel_(ark, hode, rad) !== d.tittel) throw new Error('Raden er flyttet. Lukk vinduet og prøv igjen.');
-  const navn = String(d.tittel).replace(/[^\wæøåÆØÅ -]/g, '').slice(0, 60) + ' ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmmss') + '.jpg';
-  const fil = bildeMappe_().createFile(Utilities.newBlob(Utilities.base64Decode(String(d.bilde)), 'image/jpeg', navn));
-  fil.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  const lenke = 'https://drive.google.com/file/d/' + fil.getId() + '/view', celle = ark.getRange(rad, kol), gammel = String(celle.getValue()).trim();
+  const lenke = lagreFil_(d.bilde, d.tittel), celle = ark.getRange(rad, kol), gammel = String(celle.getValue()).trim();
   celle.setValue(d.ark === 'Siste nytt' && gammel ? gammel + '\n' + lenke : lenke); // nyheter kan ha flere bilder
   return true;
 }
 
+function lagreFil_(data, tittel) {
+  if (!data || String(data).length > 8e6) throw new Error('Bildet mangler eller er for stort.');
+  const navn = String(tittel).replace(/[^\wæøåÆØÅ -]/g, '').slice(0, 60) + ' ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmmss') + '.jpg';
+  const fil = bildeMappe_().createFile(Utilities.newBlob(Utilities.base64Decode(String(data)), 'image/jpeg', navn));
+  fil.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return 'https://drive.google.com/file/d/' + fil.getId() + '/view';
+}
 function bildeHode_(ark) { return ark.getRange(1, 1, 1, Math.max(1, ark.getLastColumn())).getValues()[0].map(k => String(k).trim()); }
 function bildeTittel_(ark, hode, rad) {
   const i = ['Tittel', 'Kurs', 'Navn'].map(k => hode.indexOf(k)).filter(n => n >= 0)[0];
   return i === undefined ? '' : String(ark.getRange(rad, i + 1).getValue()).trim();
 }
 function bildeMappe_() {
-  const p = PropertiesService.getDocumentProperties(), id = p.getProperty('bildemappe');
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty('bildemappe');
   if (id) try { const m = DriveApp.getFolderById(id); if (!m.isTrashed()) return m; } catch (x) {}
   const ny = DriveApp.createFolder('Bilder til nettsiden'); p.setProperty('bildemappe', ny.getId()); return ny;
 }

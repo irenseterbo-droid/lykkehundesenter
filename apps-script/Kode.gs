@@ -26,6 +26,7 @@ function doPost(e) {
     if (d.handling === 'book') return svar_(book_(d));
     if (d.handling === 'avbestill') return svar_(avbestill_(d));
     if (d.handling === 'meldpaa') return svar_(meldpaa_(d));
+    if (/^admin/.test(String(d.handling))) return svar_(admin_(d)); // se Admin.gs
     return svar_({ feil: 'Ukjent handling.' });
   } catch (x) { console.error(x); return svar_({ feil: 'Noe gikk galt. Prøv igjen, eller ta kontakt med oss.' }); }
   finally { try { laas.releaseLock(); } catch (x) {} }

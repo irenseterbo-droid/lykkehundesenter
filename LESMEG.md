@@ -23,13 +23,15 @@ Ikke endre fanenavn eller overskriftene i rad 1.
 
 Bilde i en nyhet eller på et kurs: legg bildet i en mappe på Google Disk som er delt med «Alle med lenken», og lim lenken til bildet inn i kolonnen Bilde. Nyheter kan ha flere bilder, med én lenke per linje. Kurs viser ett.
 
-Enklere på PC: legg inn `apps-script/Bilder.gs` som en egen fil i Apps Script. Da får regnearket menyen **Nettside > Legg til bilde**.
+## Admin
+
+Logg inn på `#admin` for å styre bookinger, påmeldinger, innhold og bilder fra nettsiden. Alt skrives til regnearket. Koden lages i regnearket: **Nettside > Lag ny innloggingskode**.
 
 ## Koble til regnearket (gjøres én gang)
 
 1. Last opp `Lykke Hundesenter innhold.xlsx` til Google Disk. Åpne filen og velg **Fil > Lagre som Google Regneark**.
 2. Sjekk at tidssonen er Oslo: **Fil > Innstillinger**.
-3. Velg **Utvidelser > Apps Script**. Slett det som står der, lim inn alt fra `apps-script/Kode.gs`, og lagre.
+3. Velg **Utvidelser > Apps Script**. Slett det som står der, lim inn alt fra `Kode.gs`, `Admin.gs` og `Bilder.gs` i `apps-script/`, etter hverandre, og lagre.
 4. Velg **Implementer > Ny implementering > Nettapp**. Kjør som: **meg**. Hvem har tilgang: **alle**. Godkjenn tilgangen.
 5. Kopier adressen som slutter på `/exec`, og lim den inn i `config.js`.
 

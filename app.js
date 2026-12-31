@@ -144,14 +144,14 @@ function kurv() {
 const HINT = { 'Siste nytt': 'Nyeste dato vises øverst. De to nyeste vises også på forsiden. Bilde: lim inn lenken fra Google Disk, én per linje.', 'Neste kurs': 'Kurs som er åpne for påmelding. Skriv én kursdag per linje. I kursbeskrivelsen gir # foran en linje overskrift, og - foran gir punktliste. Kurset forsvinner fra siden dagen etter «Siste dag». Husk å sperre hallen under Kalender.', Kurs: 'Fast oversikt over alle kurs. Kurs med samme gruppe vises samlet.', Kalender: 'Sperrer hallen for booking, for eksempel til kurs. «Antall uker» gjentar samme ukedag og tid.', Priser: 'Vises på prislisten. Prisen som brukes i bookingen, endres under Innstillinger.', Regler: 'Vises nummerert i den rekkefølgen de står.', 'Om oss': 'Telefonnumrene vises også under Kontakt oss.', Innstillinger: 'Endre bare kolonnen «Verdi».' };
 const LANG = ['Tekst', 'Beskrivelse', 'Forklaring', 'Verdi', 'Kursdager', 'Kursbeskrivelse', 'Bilde'];
 function rediger() {
-  if (!admin) return; st.draft ||= structuredClone(C); const t = st.tab, inn = t == 'Innstillinger';
+  if (!admin) return; if (!st.draft) { st.base = structuredClone(C); st.draft = structuredClone(C); if (API) for (const f in KOL) st.draft[f].forEach((r, i) => r._i = i); } const t = st.tab, inn = t == 'Innstillinger';
   $('tabs').innerHTML = Object.keys(KOL).map(k => `<button data-tab="${k}" aria-pressed="${k == t}">${k}</button>`).join(''); $('hint').textContent = HINT[t]; $('add').hidden = inn;
-  $('rows').innerHTML = st.draft[t].map((r, i) => `<div class="row">${KOL[t].map(k => { const d = k == 'Dato' || k == 'Siste dag', l = LANG.includes(k) && t != 'Kalender', v = r[k] ?? '', a = `id="e${i}-${KOL[t].indexOf(k)}" data-i="${i}" data-c="${k}"`; if (inn && k == 'Navn') return `<label class="l">${esc(v)}</label>`; return `<label class="${l ? 'l' : /Tittel|Kurs|Tjeneste|Regel|Merknad|Lenke|Bilde/.test(k) || t == 'Kalender' && k == 'Tekst' ? 'm' : ''}">${inn ? '' : k}${l ? `<textarea ${a} aria-label="${esc(inn ? r.Navn : k)}" rows="${String(v).length > 200 ? 7 : String(v).length > 70 ? 3 : 1}">${esc(v)}</textarea>` : `<input ${a} ${d ? 'type="date"' : ''} value="${esc(d ? dato(v) : v)}">`}</label>`; }).join('')}${inn ? '' : `<button class="txt" data-del="${i}">Slett raden</button>`}</div>`).join('');
+  $('rows').innerHTML = st.draft[t].map((r, i) => `<div class="row">${KOL[t].map(k => { const d = k == 'Dato' || k == 'Siste dag', l = LANG.includes(k) && t != 'Kalender', v = r[k] ?? '', a = `id="e${i}-${KOL[t].indexOf(k)}" data-i="${i}" data-c="${k}"`; if (inn && k == 'Navn') return `<label class="l">${esc(v)}</label>`; return `<label class="${l ? 'l' : /Tittel|Kurs|Tjeneste|Regel|Merknad|Lenke|Bilde/.test(k) || t == 'Kalender' && k == 'Tekst' ? 'm' : ''}">${inn ? '' : k}${l ? `<textarea ${a} aria-label="${esc(inn ? r.Navn : k)}" rows="${String(v).length > 200 ? 7 : String(v).length > 70 ? 3 : 1}">${esc(v)}</textarea>` : `<input ${a} ${d ? 'type="date"' : ''} value="${esc(d ? dato(v) : v)}">`}${API && k == 'Bilde' ? `<span class="act" style="margin-top:8px"><span class="b" style="position:relative">Last opp bilde<input type="file" accept="image/*" data-opp="${i}" aria-label="Last opp bilde" style="position:absolute;inset:0;opacity:0;cursor:pointer"></span></span>` : ''}</label>`; }).join('')}${inn ? '' : `<button class="txt" data-del="${i}">Slett raden</button>`}</div>`).join('');
 }
 $('rows').addEventListener('input', e => { const d = e.target.dataset; if (d.c) { st.draft[st.tab][d.i][d.c] = e.target.value; st.dirty = true; $('smsg').textContent = 'Ikke lagret ennå.'; } });
 $('add').onclick = () => { const r = Object.fromEntries(KOL[st.tab].map(k => [k, ''])); if (st.tab == 'Siste nytt') r.Dato = iso(new Date()); st.draft[st.tab].unshift(r); st.dirty = true; rediger(); $('rows').querySelector('input,textarea')?.focus(); };
-$('undo').onclick = () => { st.draft = null; st.dirty = false; $('smsg').textContent = ''; rediger(); };
-$('sv').onclick = async () => { $('sv').disabled = true; $('smsg').textContent = 'Lagrer …'; try { await store.lagre(st.draft); setInnhold(st.draft); st.draft = null; st.dirty = false; alt(); $('smsg').textContent = 'Lagret. Siden er oppdatert.'; } catch { $('smsg').textContent = 'Ble ikke lagret. Prøv igjen.'; } $('sv').disabled = false; };
+$('undo').onclick = async () => { if (API) { $('smsg').textContent = 'Henter …'; try { await store.friskt(); } catch { $('smsg').textContent = 'Får ikke hentet innholdet. Prøv igjen.'; return; } } st.draft = null; st.dirty = false; $('smsg').textContent = ''; rediger(); };
+$('sv').onclick = async () => { if (!st.draft) return; $('sv').disabled = $('rows').inert = true; $('smsg').textContent = 'Lagrer …'; try { await store.lagre(st.draft); if (!API) setInnhold(st.draft); st.draft = null; st.dirty = false; alt(); if (side() == 'rediger') rediger(); $('smsg').textContent = 'Lagret. Siden er oppdatert.'; } catch (x) { $('smsg').textContent = x.vis ? x.message : 'Ble ikke lagret. Prøv igjen.'; if (x.utlogget) loggUt(x.message); } $('sv').disabled = $('rows').inert = false; };
 $('xl').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; $('smsg').textContent = 'Leser regnearket …';
   try {
@@ -163,11 +163,13 @@ $('xl').onchange = async e => {
 };
 
 // ---------- Lagring: regneark, Claude-demo eller bare i minnet ----------
-const kall = async b => { const r = await fetch(API, { method: 'POST', body: JSON.stringify(b) }), j = await r.json(); if (j.feil) throw Object.assign(new Error(j.feil), { vis: 1 }); return j; };
+const kall = async b => { const r = await fetch(API, { method: 'POST', body: JSON.stringify(b) }), j = await r.json(); if (j.feil) throw Object.assign(new Error(j.feil), { vis: 1, utlogget: j.utlogget }); return j; };
 function regneark() {
   mine = get('lykke-mine') || [];
   const hent = async m => { const r = await fetch(API + '?m=' + m); const j = await r.json(); if (j.feil) throw 0; return j; };
-  return { kan: true, async maaned(m) { const j = await hent(m); if (m != month) return; setInnhold(j.innhold); put('lykke-innhold', C); booked = new Set(j.opptatt); meldt = j.meldt || {}; alt(); },
+  return { kan: true, async friskt() { const j = await hent(month); setInnhold(j.innhold); put('lykke-innhold', C); booked = new Set(j.opptatt); meldt = j.meldt || {}; alt(); },
+    async lagre(d) { const ren = (f, r) => Object.fromEntries(KOL[f].map(k => [k, r[k] ?? ''])); for (const f in KOL) { const ny = d[f].map(r => ren(f, r)), g = st.base[f].map(r => ren(f, r)); if (JSON.stringify(ny) == JSON.stringify(g)) continue; await akall('adminlagre', { fane: f, kolonner: KOL[f], forrige: g, rader: d[f].map((r, i) => ({ ...ny[i], ...(r._i != null && { _i: r._i }) })) }); st.base[f] = structuredClone(ny); d[f].forEach((r, i) => r._i = i); } await this.friskt().catch(() => setInnhold(d)); },
+    async maaned(m) { const j = await hent(m); if (m != month) return; setInnhold(j.innhold); put('lykke-innhold', C); booked = new Set(j.opptatt); meldt = j.meldt || {}; alt(); },
     async meldpaa(o) { return kall({ handling: 'meldpaa', ...o }); },
     async book(o) { const j = await kall({ handling: 'book', ...o }); if (j.opptatt?.length) return j.opptatt; o.ref = j.ref; o.slots.forEach(k => booked.add(k)); mine.push(o); put('lykke-mine', mine); return []; },
     async avbestill(o) { await kall({ handling: 'avbestill', ref: o.ref }); o.slots.forEach(k => booked.delete(k)); mine = mine.filter(x => x.ref != o.ref); put('lykke-mine', mine); } };
@@ -212,8 +214,8 @@ setTimeout(logre, 1200);
 const note = t => { $('note').firstElementChild.textContent = t; $('note').hidden = !t; };
 const hentMnd = () => { const m = st.date.slice(0, 7); if (!store || m == month) return; month = m; booked = new Set(store.behold ? booked : []); store.maaned(m).catch(() => { month = ''; note('Får ikke hentet kalenderen akkurat nå. Ledige timer kan være feil.'); }); };
 const alt = () => { innhold(); st.cart = st.cart.filter(k => !forbi(un(k).d, un(k).h) && (busy || !tatt(un(k).d, un(k).h))); kalender(); if (side() == 'kursinfo') kursside(); };
-const side = () => { const h = location.hash.slice(1) || 'hjem'; if (h.startsWith('kurs-')) return aapne().some(k => 'kurs-' + k.slug == h) ? 'kursinfo' : 'kurs'; return $('p-' + h) && (h != 'rediger' || admin) ? h : 'hjem'; };
-function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + (s == 'kursinfo' ? 'kurs' : s) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); if (s == 'kursinfo') kursside(); kart(s); kurv(); if (topp) scrollTo(0, 0); }
+const side = () => { const h = location.hash.slice(1) || 'hjem'; if (h.startsWith('kurs-')) return aapne().some(k => 'kurs-' + k.slug == h) ? 'kursinfo' : 'kurs'; if (API && h == 'rediger' && !admin) return 'admin'; return $('p-' + h) && (h != 'rediger' || admin) && (h != 'admin' || API) ? h : 'hjem'; };
+function vis(topp) { const s = side(); document.querySelectorAll('.page').forEach(p => p.hidden = p.id != 'p-' + s); document.querySelectorAll('nav a').forEach(a => a.hash == '#' + (s == 'kursinfo' ? 'kurs' : s) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('nav').classList.remove('open'); $('mb').setAttribute('aria-expanded', false); if (s == 'rediger') rediger(); if (s == 'admin') adminside(); if (s == 'kursinfo') kursside(); kart(s); kurv(); if (topp) scrollTo(0, 0); }
 addEventListener('hashchange', () => vis(1));
 addEventListener('error', e => { if (e.target.matches?.('.bi img')) bildefeil(e.target); }, true);
 $('mb').onclick = () => $('mb').setAttribute('aria-expanded', $('nav').classList.toggle('open'));
@@ -239,12 +241,68 @@ document.addEventListener('click', async e => {
   else if (d.tab) { st.tab = d.tab; rediger(); }
   else if (d.del) { st.draft[st.tab].splice(+d.del, 1); st.dirty = true; $('smsg').textContent = 'Raden er fjernet. Trykk «Lagre» for å bekrefte.'; rediger(); }
   else if (d.cx) { if (!d.ok) { d.ok = 1; b.textContent = 'Trykk igjen for å avbestille'; return; } b.disabled = true; const o = [...mine, ...orders].find(x => x.ref == d.cx); try { await store.avbestill(o); kalender(); } catch (x) { b.disabled = false; b.textContent = x.vis ? x.message : 'Gikk ikke. Prøv igjen'; } }
-  else if (b.parentElement.className == 'mon') { st.date = d.k; st.view = 'd'; kalender(); }
+  else if (b.parentElement?.className == 'mon') { st.date = d.k; st.view = 'd'; kalender(); }
   else if (b.classList.contains('slot')) { st.cart = st.cart.includes(d.k) ? st.cart.filter(q => q != d.k) : [...st.cart, d.k]; $('msg').textContent = ''; kalender(); }
 });
 
+// ---------- Administrasjon (bare når regnearket er koblet til) ----------
+let nokkel = ''; try { nokkel = sessionStorage.getItem('lykke-admin') || ''; } catch {}
+const akall = (h, o) => kall({ handling: h, nokkel, ...o }), amsg = t => $('a-msg').textContent = t || '';
+let A = null, afane = 'Bookinger', aapen = null;
+const settNokkel = n => { nokkel = n; admin = !!n; try { n ? sessionStorage.setItem('lykke-admin', n) : sessionStorage.removeItem('lykke-admin'); } catch {} $('edl').hidden = !admin; };
+function loggUt(t) { settNokkel(''); A = aapen = null; st.draft = null; st.dirty = false; $('rows').innerHTML = $('a-liste').innerHTML = $('a-skjema').innerHTML = ''; amsg(''); if (location.hash != '#admin') location.hash = 'admin'; else vis(); $('a-feil').textContent = t || ''; }
+const prov = async (b, f, ok) => { b && (b.disabled = true); amsg('Lagrer …'); try { await f(); aapen = null; amsg(''); await ahent(); amsg(ok); setTimeout(() => $('a-msg').textContent == ok && amsg(''), 5000); } catch (x) { if (x.utlogget) loggUt(x.message); else amsg(x.vis ? x.message : 'Gikk ikke. Prøv igjen.'); } b && (b.disabled = false); };
+async function ahent() { A = await akall('adminhent'); tegnAdmin(); store.friskt().catch(() => {}); }
+function adminside() {
+  $('a-inn').hidden = admin; $('a-hoved').hidden = !admin; if (!admin) return;
+  if (!A) { $('a-liste').innerHTML = '<p>Henter …</p>'; ahent().catch(x => x.utlogget ? loggUt(x.message) : $('a-liste').innerHTML = '<p>Får ikke hentet bookingene. Trykk «Hent på nytt».</p>'); }
+}
+const varsle = '<label class="chk"><input type="checkbox" name="varsle"><span>Send e-post til kunden om dette</span></label>';
+const bskjema = r => `<form class="adm-form" data-sk="${r ? r._rad : 'ny'}"><h3>${r ? 'Endre booking' : 'Ny booking'}</h3><label>Dato<input type="date" name="dato" required value="${esc(r ? r.Dato : iso(new Date()))}"></label><label>Klokkeslett<select name="fra">${Array.from({ length: 24 }, (_, h) => h).filter(h => hours().includes(h) || r && r.Fra == h).map(h => `<option value="${h}" ${r ? r.Fra == h ? 'selected' : '' : h == 18 ? 'selected' : ''}>${hr(h)}</option>`).join('')}</select></label>${r ? '' : '<label>Antall timer<input type="number" name="antall" min="1" max="14" value="1"></label>'}<label>Personer<input type="number" name="personer" min="1" max="20" value="${esc(r?.Personer || 1)}"></label><label>Navn<input name="navn" required maxlength="80" value="${esc(r?.Navn)}"></label><label>Mobil<input name="mobil" type="tel" maxlength="16" value="${esc(r?.Mobil)}"></label><label>E-post<input name="epost" type="email" maxlength="120" value="${esc(r?.['E-post'])}"></label>${varsle}<div class="act"><button class="go">Lagre</button>${r ? '<button type="button" data-avlys>Avlys timen</button>' : ''}<button type="button" data-lukk>Lukk</button></div></form>`;
+function tegnAdmin() {
+  const idag = iso(new Date()), komm = A.bookinger.filter(r => r.Dato >= idag), venter = A.pameldinger.filter(r => r.Status == 'Venteliste').length;
+  $('a-tabs').innerHTML = [['Bookinger', komm.length], ['Påmeldinger', A.pameldinger.filter(r => r.Status == 'Påmeldt').length], ['Tidligere', 0]].map(([n, a]) => `<button data-af="${n}" aria-pressed="${n == afane}">${n == 'Tidligere' ? 'Siste 31 dager' : n + ' (' + a + ')'}</button>`).join('');
+  $('a-skjema').innerHTML = aapen == 'ny' ? bskjema() : '';
+  if (afane == 'Påmeldinger') {
+    const g = new Map(); A.pameldinger.forEach(r => { const k = r.Kurs + '|' + r['Første kursdag']; g.set(k, [...(g.get(k) || []), r]); });
+    $('a-liste').innerHTML = (venter ? `<p>${venter} på venteliste.</p>` : '') + '<label class="chk" style="margin-bottom:8px"><input type="checkbox" id="a-pv"><span>Send e-post til deltakeren når jeg endrer status</span></label>' + [...g].reverse().map(([k, l]) => `<section class="dagen"><h3>${esc(l[0].Kurs)}</h3><p class="small">${esc(l[0]['Første kursdag'])}. ${l.filter(r => r.Status == 'Påmeldt').length} påmeldt</p><ul class="li">${l.map(r => `<li><span><b>${esc(r.Navn)}</b><br><span class="small">${[r.Mobil, r['E-post'], r.Hund, r.Melding].filter(Boolean).map(esc).join('<br>')}</span></span><select data-pm="${r._rad}" aria-label="Status for ${esc(r.Navn)}">${['Påmeldt', 'Venteliste', 'Avmeldt'].map(s => `<option ${s == r.Status ? 'selected' : ''}>${s}</option>`).join('')}</select></li>`).join('')}</ul></section>`).join('') || '<p>Ingen påmeldinger ennå.</p>'; return;
+  }
+  const g = new Map(), l = afane == 'Tidligere' ? A.bookinger.filter(r => r.Dato < idag) : komm; l.sort((a, b) => (a.Dato + p2(a.Fra)).localeCompare(b.Dato + p2(b.Fra))); if (afane == 'Tidligere') l.reverse(); l.forEach(r => g.set(r.Dato, [...(g.get(r.Dato) || []), r]));
+  $('a-liste').innerHTML = [...g].map(([d, l]) => `<section class="dagen"><h3>${esc(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</h3><ul class="li">${l.map(r => aapen == r._rad ? `<li>${bskjema(r)}</li>` : `<li><span><b>${hr(r.Fra)}</b> ${esc(r.Navn)}<br><span class="small">${[r.Mobil, r['E-post'], r.Personer && r.Personer + ' pers.', r.Sum && kr(num(r.Sum))].filter(Boolean).map(esc).join(', ')}</span></span><button data-ab="${r._rad}">Endre</button></li>`).join('')}</ul></section>`).join('') || `<p>${afane == 'Tidligere' ? 'Ingen bookinger de siste 31 dagene.' : 'Ingen kommende bookinger.'}</p>`;
+}
+$('a-inn').onsubmit = async e => {
+  e.preventDefault(); $('a-logg').disabled = true; $('a-feil').textContent = 'Logger inn …';
+  try { const j = await kall({ handling: 'admininn', kode: $('a-kode').value }); settNokkel(j.nokkel); $('a-kode').value = ''; $('a-feil').textContent = ''; adminside(); }
+  catch (x) { $('a-feil').textContent = x.message == 'Ukjent handling.' ? 'Innlogging er ikke slått på i regnearket ennå. Se bruksanvisningen.' : x.vis ? x.message : 'Får ikke kontakt. Prøv igjen.'; }
+  $('a-logg').disabled = false;
+};
+$('a-ut').onclick = () => { akall('adminut').catch(() => {}); loggUt('Du er logget ut.'); };
+$('a-hent').onclick = e => prov(e.target, async () => {}, 'Oppdatert.');
+$('a-ny').onclick = () => { if (!A) return; aapen = 'ny'; tegnAdmin(); $('a-skjema').querySelector('input').focus(); };
+$('a-steng').onclick = () => { st.tab = 'Kalender'; location.hash = 'rediger'; rediger(); $('add').click(); const r = st.draft.Kalender[0]; Object.assign(r, { Dato: iso(new Date()), Fra: String(hours()[0] ?? 8), Til: String((hours().at(-1) ?? 21) + 1), Tekst: 'Stengt', 'Antall uker': '1' }); rediger(); };
+$('p-admin').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, f = b.closest('form');
+  if (d.af) { afane = d.af; aapen = null; tegnAdmin(); } else if (d.ab) { aapen = +d.ab; tegnAdmin(); $('a-liste').querySelector('form input')?.focus(); } else if ('lukk' in d) { aapen = null; tegnAdmin(); amsg(''); }
+  else if ('avlys' in d) { if (!d.ok) { d.ok = 1; b.textContent = 'Trykk igjen for å avlyse'; return; } const r = A.bookinger.find(x => x._rad == f.dataset.sk); prov(b, () => akall('adminendre', { rad: r._rad, var: { Ref: r.Ref, Dato: r.Dato, Fra: r.Fra }, avlys: true, varsle: f.varsle.checked }), 'Timen er avlyst.'); }
+});
+$('p-admin').addEventListener('submit', e => {
+  const f = e.target; if (!f.dataset.sk) return; e.preventDefault(); const o = Object.fromEntries(new FormData(f)); o.varsle = f.varsle.checked;
+  if (o.varsle && !o.epost) return amsg('Skriv inn e-postadressen til kunden, eller ta bort haken for e-post.');
+  const r = A.bookinger.find(x => x._rad == f.dataset.sk); prov(f.querySelector('.go'), () => r ? akall('adminendre', { ...o, rad: r._rad, var: { Ref: r.Ref, Dato: r.Dato, Fra: r.Fra } }) : akall('adminny', o), r ? 'Bookingen er endret.' : 'Bookingen er lagt inn.');
+});
+$('p-admin').addEventListener('change', e => { const d = e.target.dataset; if (!d.pm) return; const r = A.pameldinger.find(x => x._rad == d.pm); prov(e.target, () => akall('adminpamelding', { rad: r._rad, ref: r.Ref, navn: r.Navn, status: e.target.value, varsle: $('a-pv').checked }), r.Navn + ' er satt til ' + e.target.value + '.').then(() => A && $('a-msg').textContent.startsWith(r.Navn) || A && tegnAdmin()); });
+// Bilder gjøres mindre her før de lastes opp til Google Disk
+async function minsk(f) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }), s = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * s); c.height = Math.round(b.height * s); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85).split(',')[1]; }
+$('rows').addEventListener('change', async e => {
+  const i = e.target.dataset.opp, f = e.target.files?.[0]; if (i == null || !f) return; const t = st.tab, r = st.draft[t][i]; $('smsg').textContent = 'Laster opp bildet …'; let b;
+  try { b = await minsk(f); } catch { $('smsg').textContent = 'Kan ikke lese bildet. Bruk JPG eller PNG.'; return; }
+  try { const { lenke } = await akall('adminbilde', { bilde: b, navn: r.Tittel || r.Kurs || r.Navn }); r.Bilde = t == 'Siste nytt' && r.Bilde ? r.Bilde + '\n' + lenke : lenke; st.dirty = true; if (st.tab == t) rediger(); $('smsg').textContent = 'Bildet er lastet opp. Trykk «Lagre» for å vise det på siden.'; }
+  catch (x) { if (x.utlogget) loggUt(x.message); else $('smsg').textContent = x.vis ? x.message : 'Bildet ble ikke lastet opp. Prøv igjen.'; }
+});
+addEventListener('beforeunload', e => { if (API && st.dirty) e.preventDefault(); });
+
 async function koble() {
-  if (API) { const c = get('lykke-innhold'); if (c) setInnhold(c); alt(); vis(); store = regneark(); hentMnd(); return; }
+  if (API) { const c = get('lykke-innhold'); if (c) setInnhold(c); admin = !!nokkel; $('edl').textContent = 'Admin'; $('edl').hash = '#admin'; $('edl').hidden = !admin; $('f-adm').hidden = $('r-til').hidden = false; $('r-xl').hidden = $('r-best').hidden = true; $('undo').textContent = 'Hent på nytt'; store = regneark(); alt(); vis(); hentMnd(); return; }
   alt(); vis(); let db, user;
   if (window.claude?.use) try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } catch {}
   const uid = await user?.id();
